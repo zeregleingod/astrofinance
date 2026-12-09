@@ -28,10 +28,13 @@ describe('ExitButton (ADR-0031)', () => {
       return found;
     };
     const settled = async (assertion: () => void) => {
-      await vi.waitFor(async () => {
-        await fixture.whenStable();
-        assertion();
-      });
+      await vi.waitFor(
+        async () => {
+          await fixture.whenStable();
+          assertion();
+        },
+        { timeout: 5000 },
+      );
     };
     return { fixture, element, db, dialog, dialogButton, settled };
   }

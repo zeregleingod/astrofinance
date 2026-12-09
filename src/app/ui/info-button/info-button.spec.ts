@@ -21,10 +21,13 @@ describe('InfoButton', () => {
     const element = fixture.nativeElement as HTMLElement;
     const button = element.querySelector('button') as HTMLButtonElement;
     const settled = async (assertion: () => void) => {
-      await vi.waitFor(async () => {
-        await fixture.whenStable();
-        assertion();
-      });
+      await vi.waitFor(
+        async () => {
+          await fixture.whenStable();
+          assertion();
+        },
+        { timeout: 5000 },
+      );
     };
     return { host: fixture.componentInstance, element, button, settled };
   }

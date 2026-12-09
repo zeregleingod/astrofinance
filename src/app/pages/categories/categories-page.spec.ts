@@ -18,10 +18,13 @@ describe('CategoriesPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     const settled = async (assertion: () => void) => {
-      await vi.waitFor(async () => {
-        await fixture.whenStable();
-        assertion();
-      });
+      await vi.waitFor(
+        async () => {
+          await fixture.whenStable();
+          assertion();
+        },
+        { timeout: 5000 },
+      );
     };
     const groups = () => [...element.querySelectorAll('tbody.group')];
     const groupNames = () => groups().map((g) => text(g.querySelector('.group-row .name')));

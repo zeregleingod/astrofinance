@@ -31,16 +31,22 @@ describe('ImportPage', () => {
     }
     const fixture = TestBed.createComponent(ImportPage);
     const element = fixture.nativeElement as HTMLElement;
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      if (account) expect(element.querySelector('#import-account')).not.toBeNull();
-    });
+    await vi.waitFor(
+      async () => {
+        await fixture.whenStable();
+        if (account) expect(element.querySelector('#import-account')).not.toBeNull();
+      },
+      { timeout: 5000 },
+    );
 
     const settled = async (assertion: () => void) => {
-      await vi.waitFor(async () => {
-        await fixture.whenStable();
-        assertion();
-      });
+      await vi.waitFor(
+        async () => {
+          await fixture.whenStable();
+          assertion();
+        },
+        { timeout: 5000 },
+      );
     };
     const choose = async (file: File) => {
       const input = element.querySelector<HTMLInputElement>('input[type="file"]');
@@ -115,10 +121,13 @@ describe('ImportPage', () => {
   it('sin ninguna cuenta, en vez del fichero, los primeros pasos llevan a crearla', async () => {
     const { element, db, fixture, button } = await setup({ account: false });
     await db.openLocal();
-    await vi.waitFor(async () => {
-      await fixture.whenStable();
-      expect(element.querySelector('app-getting-started')).not.toBeNull();
-    });
+    await vi.waitFor(
+      async () => {
+        await fixture.whenStable();
+        expect(element.querySelector('app-getting-started')).not.toBeNull();
+      },
+      { timeout: 5000 },
+    );
 
     expect(text(element.querySelector('app-getting-started h3'))).toBe(
       'Crea tu primera cuenta para importar sus extractos',

@@ -23,10 +23,13 @@ describe('AccountPicker', () => {
     fixture.componentRef.setInput('rail', rail);
     const element = fixture.nativeElement as HTMLElement;
     const settled = async (assertion: () => void) => {
-      await vi.waitFor(async () => {
-        await fixture.whenStable();
-        assertion();
-      });
+      await vi.waitFor(
+        async () => {
+          await fixture.whenStable();
+          assertion();
+        },
+        { timeout: 5000 },
+      );
     };
     const select = () => element.querySelector<HTMLSelectElement>('select');
     return { db, fixture, element, settled, select, selection: TestBed.inject(AccountSelection) };

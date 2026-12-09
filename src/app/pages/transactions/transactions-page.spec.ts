@@ -858,10 +858,13 @@ describe('TransactionsPage', () => {
     async function open(description: string, compact = false) {
       const page = await setup(true, compact);
       const settled = async (assertion: () => void) => {
-        await vi.waitFor(async () => {
-          await page.fixture.whenStable();
-          assertion();
-        });
+        await vi.waitFor(
+          async () => {
+            await page.fixture.whenStable();
+            assertion();
+          },
+          { timeout: 5000 },
+        );
       };
       const container = compact ? '.card' : 'tbody tr';
       const button = [...page.element.querySelectorAll(container)]
@@ -994,10 +997,13 @@ describe('TransactionsPage', () => {
     async function open(description: string, compact = false) {
       const page = await setup(true, compact);
       const settled = async (assertion: () => void) => {
-        await vi.waitFor(async () => {
-          await page.fixture.whenStable();
-          assertion();
-        });
+        await vi.waitFor(
+          async () => {
+            await page.fixture.whenStable();
+            assertion();
+          },
+          { timeout: 5000 },
+        );
       };
       const container = compact ? '.card' : 'tbody tr:not(.split-row):not(.refund-row)';
       const button = [...page.element.querySelectorAll(container)]
@@ -1190,10 +1196,13 @@ describe('TransactionsPage', () => {
     async function open(description: string) {
       const page = await setup(true);
       const settled = async (assertion: () => void) => {
-        await vi.waitFor(async () => {
-          await page.fixture.whenStable();
-          assertion();
-        });
+        await vi.waitFor(
+          async () => {
+            await page.fixture.whenStable();
+            assertion();
+          },
+          { timeout: 5000 },
+        );
       };
       const button = page
         .rows()

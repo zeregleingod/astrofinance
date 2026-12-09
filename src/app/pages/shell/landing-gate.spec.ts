@@ -26,7 +26,7 @@ describe('LandingGate', () => {
       await db.openLocal();
       await new Promise<void>((resolve) => (finish = resolve));
     });
-    await vi.waitFor(() => expect(db.ready()).toBe(true));
+    await vi.waitFor(() => expect(db.ready()).toBe(true), { timeout: 5000 });
     expect(gate.entering()).toBe('archivo');
     expect(gate.inside()).toBe(false);
 

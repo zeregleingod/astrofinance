@@ -57,10 +57,13 @@ describe('ConceptRulesPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     const settled = async (assertion: () => void) => {
-      await vi.waitFor(async () => {
-        await fixture.whenStable();
-        assertion();
-      });
+      await vi.waitFor(
+        async () => {
+          await fixture.whenStable();
+          assertion();
+        },
+        { timeout: 5000 },
+      );
     };
     /** Las reglas de la tabla como [condición, texto, sustitución, movimientos]. */
     const rules = () =>

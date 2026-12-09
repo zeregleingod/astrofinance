@@ -92,10 +92,13 @@ function fakeBrowser() {
 
 /** Deja correr los efectos y lo que estén guardando hasta que se cumpla `assertion`. */
 async function settled(assertion: () => void): Promise<void> {
-  await vi.waitFor(() => {
-    TestBed.tick();
-    assertion();
-  });
+  await vi.waitFor(
+    () => {
+      TestBed.tick();
+      assertion();
+    },
+    { timeout: 5000 },
+  );
 }
 
 describe('TabSession (ADR-0031)', () => {

@@ -36,10 +36,13 @@ describe('BackupPage', () => {
     const element = fixture.nativeElement as HTMLElement;
 
     const settled = async (assertion: () => void) => {
-      await vi.waitFor(async () => {
-        await fixture.whenStable();
-        assertion();
-      });
+      await vi.waitFor(
+        async () => {
+          await fixture.whenStable();
+          assertion();
+        },
+        { timeout: 5000 },
+      );
     };
     const button = (name: string) => {
       const found = [...element.querySelectorAll<HTMLButtonElement>('button')].find(

@@ -87,7 +87,7 @@ test('crear reglas, ver los cambios, cancelar y después confirmar', async ({ pa
 
 test('editar y eliminar una regla en la tabla', async ({ page }) => {
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await openRules(page);
   const rules = page.getByRole('table', { name: 'Tus reglas' });
   await expect(rules.getByRole('row')).toHaveCount(4);

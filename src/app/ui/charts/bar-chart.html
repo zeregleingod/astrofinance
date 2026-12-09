@@ -1,0 +1,106 @@
+<!--
+  Como el de líneas: un grupo enfocable que se recorre con las flechas y anuncia cada mes. El SVG
+  es solo dibujo.
+-->
+<div
+  class="frame"
+  role="group"
+  tabindex="0"
+  [class.pickable]="pickable()"
+  [attr.aria-label]="label()"
+  [attr.aria-describedby]="hintId"
+  (focus)="onFocus()"
+  (blur)="onBlur()"
+  (keydown)="onKeydown($event)"
+>
+  <svg
+    [attr.viewBox]="'0 0 ' + width() + ' ' + height"
+    [attr.width]="width()"
+    [attr.height]="height"
+    aria-hidden="true"
+    focusable="false"
+    (pointermove)="onPointerMove($event)"
+    (pointerleave)="onPointerLeave()"
+    (click)="onClick($event)"
+  >
+    @if (selectedX(); as x) {
+      <rect
+        class="band selected"
+        [attr.x]="x - bandWidth() / 2"
+        [attr.y]="plotTop"
+        [attr.width]="bandWidth()"
+        [attr.height]="plotHeight()"
+        rx="8"
+      />
+    }
+    @if (activeX(); as x) {
+      <rect
+        class="band"
+        [attr.x]="x - bandWidth() / 2"
+        [attr.y]="plotTop"
+        [attr.width]="bandWidth()"
+        [attr.height]="plotHeight()"
+        rx="8"
+      />
+    }
+
+    @for (tick of ticks(); track tick.value) {
+      <line
+        class="grid"
+        [class.zero]="tick.zero"
+        [attr.x1]="gridLeft"
+        [attr.x2]="gridRight()"
+        [attr.y1]="tick.y"
+        [attr.y2]="tick.y"
+      />
+      <text class="tick" text-anchor="end" [attr.x]="gridLeft - 8" [attr.y]="tick.y + 4">
+        {{ tick.label }}
+      </text>
+    }
+    @for (month of xLabels(); track $index) {
+      <text class="tick" text-anchor="middle" [attr.x]="month.x" [attr.y]="monthY()">
+        {{ month.label }}
+      </text>
+    }
+    @for (group of groupMarks(); track group.key) {
+      @if (group.divider) {
+        <line
+          class="divider"
+          [attr.x1]="group.x"
+          [attr.x2]="group.x"
+          [attr.y1]="plotTop"
+          [attr.y2]="height - 4"
+        />
+      }
+      <text class="group" [attr.x]="group.x + 4" [attr.y]="height - 6">{{ group.label }}</text>
+    }
+
+    @for (mark of marks(); track mark.key) {
+      <path
+        [attr.d]="mark.d"
+        [attr.fill]="colorAttr(mark.color)"
+        [class]="'bar ' + toneClass(mark.color)"
+        [class.pending]="mark.pending"
+        [class.dimmed]="dimmed(mark.series)"
+      />
+    }
+
+    @for (label of topLabels(); track label.key) {
+      <text class="value" text-anchor="middle" [attr.x]="label.x" [attr.y]="label.y">
+        {{ label.text }}
+      </text>
+    }
+
+    @for (label of valueLabels(); track label.key) {
+      <text class="value" text-anchor="middle" [attr.x]="label.x" [attr.y]="label.y">
+        {{ label.text }}
+      </text>
+    }
+  </svg>
+
+  @if (tip(); as tip) {
+    <app-chart-tooltip #tooltipBox [tip]="tip" [class.left]="tipOnLeft()" />
+  }
+</div>
+<p class="visually-hidden" [id]="hintId">{{ hint() }}</p>
+<p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>

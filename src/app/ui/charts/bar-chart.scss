@@ -1,0 +1,109 @@
+// Gráfico de columnas (ADR-0039): las marcas llevan el color; las guías y los textos, los tonos
+// del tema.
+:host {
+  // Lo oculto para lectores de pantalla se queda dentro del gráfico (ver line-chart.scss).
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.frame {
+  position: relative;
+  border-radius: 8px;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 4px;
+  }
+
+  &.pickable svg {
+    cursor: pointer;
+  }
+}
+
+svg {
+  display: block;
+  overflow: visible;
+  touch-action: pan-y;
+}
+
+text {
+  font-family: inherit;
+  fill: var(--mat-sys-on-surface-variant);
+}
+
+.tick {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.value {
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  fill: var(--mat-sys-on-surface);
+}
+
+.grid {
+  stroke: var(--af-chart-grid);
+  stroke-width: 1;
+
+  &.zero {
+    stroke: var(--af-chart-axis);
+  }
+}
+
+.band {
+  fill: var(--mat-sys-primary);
+  opacity: 0.06;
+
+  &.selected {
+    opacity: 0.12;
+  }
+}
+
+.bar.toned {
+  fill: var(--af-tone);
+}
+
+// Lo previsto, aún sin pagar (ADR-0040).
+.bar.pending {
+  opacity: 0.4;
+}
+
+// Otra serie resaltada (al pasar por la leyenda): esta pierde el color y pasa a segundo plano.
+.bar.dimmed {
+  fill: var(--af-chart-dimmed);
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bar {
+    transition:
+      fill 150ms ease-out,
+      opacity 150ms ease-out;
+  }
+}
+
+.group {
+  font-size: 12px;
+  font-weight: 500;
+  fill: var(--mat-sys-on-surface);
+}
+
+.divider {
+  stroke: var(--af-chart-axis);
+  stroke-dasharray: 4 4;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}

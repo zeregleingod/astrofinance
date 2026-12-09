@@ -63,7 +63,7 @@ test('los anchos se recuerdan al volver a la página', async ({ page }) => {
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('ArrowRight');
 
-  await page.getByRole('link', { name: 'Resumen', exact: true }).click();
+  await page.getByRole('link', { name: 'Resumen mensual' }).click();
   await page.getByRole('link', { name: 'Movimientos' }).click();
   await expect(page.locator('main tbody tr').first()).toBeVisible();
 

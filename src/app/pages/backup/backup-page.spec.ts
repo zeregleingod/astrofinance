@@ -6,6 +6,9 @@ import { FileSaver, type FileToSave } from '@services/files/file-saver';
 import { inProcessDbWorker } from '../../../testing/in-process-db-worker';
 import { BackupPage } from './backup-page';
 
+/** Los meses de la demo: todo 2026. */
+const DEMO_PERIODS = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`);
+
 describe('BackupPage', () => {
   async function setup(mode: 'demo' | 'local' | 'cerrada' = 'cerrada') {
     const saved: { file: FileToSave; bytes: Uint8Array<ArrayBuffer> }[] = [];
@@ -146,7 +149,7 @@ describe('BackupPage', () => {
     expect(status()).toMatch(/Movimientos: [1-9]\d*\./);
     expect(dialog()).toBeNull();
     expect(db.mode()).toBe('local');
-    expect(await db.periods(1)).toEqual(['2026-07', '2026-08', '2026-09']);
+    expect(await db.periods(1)).toEqual([...DEMO_PERIODS]);
     expect(element.querySelector('a[href="/movimientos"]')).not.toBeNull();
   });
 
@@ -181,6 +184,6 @@ describe('BackupPage', () => {
       ),
     );
     expect(db.mode()).toBe('demo');
-    expect((await db.periods(1)).length).toBe(3);
+    expect((await db.periods(1)).length).toBe(DEMO_PERIODS.length);
   });
 });

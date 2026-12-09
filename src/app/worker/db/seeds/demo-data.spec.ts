@@ -1,6 +1,9 @@
 import sqlite3InitModule, { type Database, type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
+import { groupFixedPayments } from '@domain/recurring/fixed-payments';
+import { groupLoans } from '@domain/recurring/loans';
 import { migrate } from '../migrate';
 import { MIGRATIONS } from '../migrations';
+import { fixedPayments, loans } from '../queries/fixed-payments';
 import { monthReport } from '../queries/reports';
 import { wrapDatabase, type SqlDb } from '../sql-db';
 import { CATEGORY_TEMPLATE } from './category-template';
@@ -93,11 +96,87 @@ describe('datos de demo', () => {
   it('imputa a septiembre los reembolsos que llegan en octubre', () => {
     expect(
       db.rows(
-        `SELECT op_date, period FROM transactions WHERE op_date >= '2026-10-01' ORDER BY op_date`,
+        `SELECT op_date, period FROM transactions WHERE period <> substr(op_date, 1, 7)
+         ORDER BY op_date`,
       ),
     ).toEqual([
       { op_date: '2026-10-02', period: '2026-09' },
       { op_date: '2026-10-03', period: '2026-09' },
+    ]);
+  });
+
+  it('cubre el año 2026 entero', () => {
+    expect([...DEMO_PERIODS]).toEqual(
+      Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`),
+    );
+  });
+
+  it('paga las cuotas de los préstamos seguidas, una por mes, sin saltos ni repeticiones', () => {
+    const rows = db.rows(`
+      SELECT l.name, count(*) AS n, min(i.number) AS first, max(i.number) AS last
+      FROM loan_installments i JOIN loans l ON l.id = i.loan_id
+      GROUP BY l.name ORDER BY l.name`);
+    expect(rows).toEqual([
+      { name: 'Aplazamiento IRPF', n: 12, first: 1, last: 12 },
+      { name: 'Hipoteca', n: 12, first: 57, last: 68 },
+      { name: 'Muebles de cocina', n: 9, first: 2, last: 10 },
+      { name: 'Móvil', n: 3, first: 1, last: 3 },
+      { name: 'Portátil', n: 3, first: 1, last: 3 },
+      { name: 'Sofá', n: 12, first: 13, last: 24 },
+    ]);
+  });
+
+  it('ninguna cuenta se queda en números rojos en ningún momento del año', () => {
+    const lowest = db.rows(`
+      SELECT a.name, min(running) AS lowest FROM accounts a JOIN (
+        SELECT account_id,
+          sum(amount_cents) OVER (PARTITION BY account_id ORDER BY op_date, id) AS running
+        FROM transactions) r ON r.account_id = a.id
+      GROUP BY a.id`);
+    for (const row of lowest) {
+      const opening = Number(
+        db.value('SELECT opening_balance_cents FROM accounts WHERE name = ?', [
+          String(row['name']),
+        ]),
+      );
+      expect(opening + Number(row['lowest']), String(row['name'])).toBeGreaterThan(0);
+    }
+  });
+
+  it('cumple en noviembre la revisión anual de la caldera', () => {
+    expect(
+      db.rows(`
+        SELECT o.due_date, o.status FROM recurring_occurrences o
+        JOIN recurring_series s ON s.id = o.series_id WHERE s.name = 'Revisión de la caldera'`),
+    ).toEqual([{ due_date: '2026-11-15', status: 'cumplida' }]);
+  });
+
+  it('tiene suscripciones que suben y bajan de precio, una sugerencia y una finalizada', () => {
+    const groups = groupFixedPayments(fixedPayments(db, 1), '2026-12-31');
+    expect(groups.subscriptions.map((p) => p.row.name)).toEqual([
+      'Fibra y móvil Demo',
+      'Gimnasio Demo',
+      'Streaming Demo',
+    ]);
+    expect(
+      groups.changesThisYear.map((p) => [
+        p.row.name,
+        p.lastChange?.fromCents,
+        p.lastChange?.toCents,
+      ]),
+    ).toEqual([
+      ['Fibra y móvil Demo', 4500, 3990],
+      ['Streaming Demo', 1299, 1399],
+    ]);
+    expect(groups.suggestions.map((p) => p.row.name)).toEqual(['Nube Demo']);
+    expect(groups.ended.map((p) => p.row.name)).toEqual(['Revista Demo']);
+  });
+
+  it('acaba el año con dos financiaciones en curso además de la hipoteca', () => {
+    expect(groupLoans(loans(db, 1)).active.map((l) => [l.row.name, l.paidCount])).toEqual([
+      ['Portátil', 3],
+      ['Móvil', 3],
+      ['Hipoteca', 68],
     ]);
   });
 
@@ -128,7 +207,7 @@ describe('datos de demo', () => {
     }
   });
 
-  it('su último mes da las cifras que enseña la landing (pages/shell/demo-preview.ts)', () => {
+  it('septiembre da las cifras que enseña la landing (pages/shell/demo-preview.ts)', () => {
     const report = monthReport(db, '2026-09');
     const spent = report.groups
       .filter((g) => g.totalCents < 0)

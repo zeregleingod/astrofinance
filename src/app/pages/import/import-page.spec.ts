@@ -5,6 +5,7 @@ import { DB_WORKER_FACTORY, DbService } from '@services/db/db-service';
 import { IMPORT_WORKER_FACTORY } from '@services/import/statement-reader';
 import { inProcessDbWorker } from '../../../testing/in-process-db-worker';
 import { inProcessImportWorker, sabadellFile } from '../../../testing/in-process-import-worker';
+import { ledgerBookFile } from '../../../testing/ledger-book';
 import { sabadellSheet } from '../../../testing/sabadell-sheet';
 import { ImportPage } from './import-page';
 
@@ -404,5 +405,173 @@ describe('ImportPage', () => {
     expect(summary()['Movimientos']).toBe(3);
     expect(text(element)).toContain('no se importarán: fila 4 (importe).');
     expect(text(element)).toContain('Los saldos no cuadran en estas filas del fichero');
+  });
+
+  describe('libro de gastos (ADR-0037)', () => {
+    const ledgerRows = (element: HTMLElement) => [
+      ...element.querySelectorAll('.ledger-table tbody tr'),
+    ];
+    /** El selector de un bloque, por su etiqueta visible. */
+    const blockSelect = (element: HTMLElement, block: string) => {
+      const label = [...element.querySelectorAll('.block-name label')].find(
+        (l) => text(l) === block,
+      );
+      const id = label?.getAttribute('for');
+      return id ? element.querySelector<HTMLSelectElement>(`#${id}`) : null;
+    };
+    const selectedText = (select: HTMLSelectElement | null) =>
+      select?.selectedOptions[0]?.textContent?.replace(/\s+/g, ' ').trim();
+    /** Elige la principal (existente) donde se crean las subcategorías de la sección HIPOTECA. */
+    const chooseHousing = (element: HTMLElement) => {
+      const createIn = element.querySelector<HTMLSelectElement>('.create-in select');
+      const housing = [...(createIn?.options ?? [])].find((o) => o.text.includes('Hipoteca y'));
+      if (!createIn || !housing) throw new Error('Sin «Hipoteca y vivienda»');
+      createIn.value = housing.value;
+      createIn.dispatchEvent(new Event('change'));
+      return Number(housing.value);
+    };
+
+    it('primero las categorías: empareja, avisa de lo que se crea y crea subcategorías en catalán', async () => {
+      const { element, settled, choose, button, db } = await setup();
+      expect(text(element)).toContain('libro de gastos en Excel');
+
+      await choose(ledgerBookFile());
+
+      expect(text(element)).toContain('Paso 1 de 2 · Categorías');
+      expect(text(element)).toContain('Libro de gastos de 2026');
+      expect(element.querySelector('.ledger-table')).toBeNull();
+      // Por su nombre en cualquier idioma: «Restaurants» es Restaurantes en catalán.
+      expect(selectedText(blockSelect(element, 'Restaurants'))).toBe('Restaurantes');
+      expect(selectedText(blockSelect(element, 'Hogar'))).toBe('Hogar');
+      expect(selectedText(blockSelect(element, 'HIPOTECA'))).toBe('Crear «Hipoteca»');
+      const warning = text(element.querySelector('.mapping-actions'));
+      expect(warning).toContain('Se crearán estas subcategorías, con el nombre en Català');
+
+      // Las principales no se crean: sin una que se llame como la sección, hay que elegirla.
+      const createIn = element.querySelector<HTMLSelectElement>('.create-in select');
+      expect(createIn?.getAttribute('aria-invalid')).toBe('true');
+      expect(selectedText(createIn ?? null)).toBe('Elige una principal…');
+      expect(text(element)).toContain('Elige la principal donde se crean.');
+      expect(warning).toContain('Elige la principal de las secciones marcadas');
+      expect(button('Crear y continuar')?.disabled).toBe(true);
+      const housingId = chooseHousing(element);
+      await settled(() =>
+        expect(text(element.querySelector('.mapping-actions'))).toContain(
+          'Hipoteca y vivienda › Hipoteca',
+        ),
+      );
+      expect(createIn?.getAttribute('aria-invalid')).toBe('false');
+      expect(button('Crear y continuar')?.disabled).toBe(false);
+      const groupsBefore = (await db.categoryTree()).length;
+
+      // El nombre de la nueva se propone y se puede cambiar; repetido no se puede seguir.
+      const name = element.querySelector<HTMLInputElement>('.block-row.nueva .new-name input');
+      if (!name) throw new Error('Sin campo de nombre');
+      expect(name.value).toBe('Hipoteca');
+      name.value = 'Cuota hipoteca';
+      name.dispatchEvent(new Event('input'));
+      await settled(() => expect(name.getAttribute('aria-invalid')).toBe('true'));
+      expect(text(element)).toContain('Ya hay una categoría con ese nombre en el mismo nivel.');
+      expect(button('Crear y continuar')?.disabled).toBe(true);
+      name.value = 'Préstamo vivienda';
+      name.dispatchEvent(new Event('input'));
+      await settled(() => expect(button('Crear y continuar')?.disabled).toBe(false));
+      expect(selectedText(blockSelect(element, 'HIPOTECA'))).toBe('Crear «Préstamo vivienda»');
+
+      button('Crear y continuar (1)')?.click();
+      await settled(() => expect(text(element)).toContain('Paso 2 de 2 · Movimientos'));
+
+      const tree = await db.categoryTree();
+      expect(tree).toHaveLength(groupsBefore);
+      const housingGroup = tree.find((g) => g.id === housingId);
+      const created = housingGroup?.subcategories.find((s) => s.name === 'Préstamo vivienda');
+      expect(created).toMatchObject({ sourceLanguage: 'ca', kind: 'gasto' });
+      const category = (concept: string) =>
+        element.querySelector<HTMLSelectElement>(
+          `.ledger-table select[aria-label="Categoría: ${concept}"]`,
+        );
+      expect(selectedText(category('Pai Mei'))).toBe('Variables › Restaurantes');
+      expect(selectedText(category('Transferencia hipoteca'))).toBe(
+        'Hipoteca y vivienda › Préstamo vivienda',
+      );
+    });
+
+    it('después, los movimientos: se completa lo que falta y se guardan', async () => {
+      const { element, settled, choose, summary, button, db, accountId } = await setup();
+      await choose(ledgerBookFile());
+      chooseHousing(element);
+      await settled(() => expect(button('Crear y continuar')?.disabled).toBe(false));
+      button('Crear y continuar')?.click();
+      await settled(() => expect(text(element)).toContain('Paso 2 de 2 · Movimientos'));
+
+      expect(summary()).toMatchObject({ Movimientos: 5, 'Se guardarán': 4, 'Por corregir': 1 });
+      expect(button('Guardar')?.disabled).toBe(true);
+      expect(text(element)).toContain('Devuelve: Bajera');
+
+      const onlyReview = element.querySelector<HTMLInputElement>('.filters input');
+      onlyReview?.click();
+      await settled(() => expect(ledgerRows(element)).toHaveLength(1));
+      expect(text(ledgerRows(element)[0])).toContain('Fecha de plantilla');
+
+      button('Usar 05/04/2026')?.click();
+      await settled(() => expect(summary()['Por corregir']).toBe(0));
+
+      button('Guardar')?.click();
+      await settled(() => expect(text(element)).toContain('Movimientos guardados: 5.'));
+      expect((await db.allTransactions(accountId)).length).toBe(5);
+      const remembered = await db.ledgerCategories();
+      expect(Object.keys(remembered).sort()).toEqual([
+        'HIPOTECA › HIPOTECA',
+        'VARIABLES › Hogar',
+        'VARIABLES › Restaurants',
+      ]);
+
+      // La segunda vez no hay nada que crear y todo sale como ya guardado.
+      button('Importar otro extracto')?.click();
+      await settled(() => expect(element.querySelector('input[type="file"]')).not.toBeNull());
+      await choose(ledgerBookFile());
+      expect(text(element)).toContain('Todos los bloques tienen ya una categoría');
+      button('Continuar')?.click();
+      await settled(() =>
+        expect(summary()).toMatchObject({ 'Ya guardados': 5, 'Se guardarán': 0 }),
+      );
+    });
+
+    it('sin fecha no se puede guardar, salvo que se descarte la fila', async () => {
+      const { element, settled, choose, summary, button } = await setup();
+      await choose(ledgerBookFile());
+      chooseHousing(element);
+      await settled(() => expect(button('Crear y continuar')?.disabled).toBe(false));
+      button('Crear y continuar')?.click();
+      await settled(() => expect(text(element)).toContain('Paso 2 de 2 · Movimientos'));
+
+      const pending = [
+        ...element.querySelectorAll<HTMLInputElement>('.ledger-table input[type="date"]'),
+      ].find((input) => input.value === '');
+      expect(pending?.getAttribute('aria-invalid')).toBe('true');
+      expect(text(element)).toContain('Escribe la fecha de los movimientos marcados');
+
+      pending?.closest('tr')?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.click();
+      await settled(() => expect(summary()).toMatchObject({ Descartados: 1, 'Por corregir': 0 }));
+      expect(button('Guardar')?.disabled).toBe(false);
+    });
+
+    it('un libro sin año en el nombre ni hoja de resumen explica qué hacer', async () => {
+      const { element, choose } = await setup();
+      const book = ledgerBookFile('gastos.xls');
+      // Sin la hoja de resumen no hay de dónde sacar el año: se quita reescribiendo el libro.
+      const { read, write, utils } = await import('xlsx');
+      const parsed = read(new Uint8Array(await book.arrayBuffer()), { type: 'array' });
+      const copy = utils.book_new();
+      for (const name of parsed.SheetNames.filter((n) => n !== '2026')) {
+        const sheet = parsed.Sheets[name];
+        if (sheet) utils.book_append_sheet(copy, sheet, name);
+      }
+      const bytes = write(copy, { bookType: 'biff8', type: 'array' }) as ArrayBuffer;
+
+      await choose(new File([bytes], 'gastos.xls'));
+
+      expect(text(element)).toContain('No se sabe de qué año es el libro');
+    });
   });
 });

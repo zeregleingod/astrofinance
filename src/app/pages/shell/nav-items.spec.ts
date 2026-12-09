@@ -31,6 +31,17 @@ describe('buildNavItems', () => {
     expect(buildNavItems(routes)).toEqual([]);
   });
 
+  it('en el menú usa data.navLabel, más corto, si lo hay', () => {
+    const items = buildNavItems([
+      {
+        path: 'suscripciones',
+        title: () => 'Suscripciones y financiaciones',
+        data: { navLabel: () => 'Pagos fijos' },
+      },
+    ]);
+    expect(items.map((i) => i.label)).toEqual(['Pagos fijos']);
+  });
+
   it('ignora rutas marcadas con data.nav = false', () => {
     const routes: Routes = [{ path: 'oculta', title: 'Oculta', data: { nav: false } }];
 

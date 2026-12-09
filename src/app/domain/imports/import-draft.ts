@@ -178,6 +178,8 @@ function toRowInput(row: DraftRow): ImportRowInput {
     categorySource: row.categoryId === null ? 'ninguna' : (suggestion?.source ?? 'manual'),
     ruleId: suggestion?.source === 'regla' ? suggestion.ruleId : null,
     dedupeHash: movement.dedupeHash,
+    bookedDate: null,
+    refundOf: null,
   };
 }
 

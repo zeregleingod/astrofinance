@@ -39,11 +39,11 @@ describe('TEXTS', () => {
 
   it('un computed que lee un texto se recalcula al cambiar de idioma', () => {
     const title = computed(() => TEXTS.dashboard.title);
-    expect(title()).toBe('Resumen');
+    expect(title()).toBe('Resumen mensual');
 
     setLanguage('en');
 
-    expect(title()).toBe('Overview');
+    expect(title()).toBe('Monthly overview');
   });
 
   it('las listas se recorren y copian en el idioma activo', () => {

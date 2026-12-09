@@ -8,7 +8,7 @@ async function openMenu(page: Page) {
 
 async function openTransactions(page: Page) {
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await openMenu(page);
   await page.getByRole('link', { name: 'Movimientos' }).click();
   await expect(movements.items(page).first()).toBeVisible();
@@ -60,8 +60,8 @@ test('dividir un movimiento en submovimientos: cada uno cuenta en su subcategor�
 
   // En el resumen del mes, cada submovimiento sale en la línea de su subcategoría.
   await openMenu(page);
-  await page.getByRole('link', { name: 'Resumen', exact: true }).click();
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await page.getByRole('link', { name: 'Resumen mensual' }).click();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await expect(page.getByText('LAVADO')).toBeVisible();
   await expect(page.getByText('GASOLINA COCHE')).toBeVisible();
 });

@@ -1,0 +1,450 @@
+<h2 mat-dialog-title tabindex="-1">{{ title }}</h2>
+
+@if (hasPast() || step() === 2) {
+  <ol class="stepper" [attr.aria-label]="t.steps">
+    <li
+      [class.on]="step() === 1"
+      [class.done]="step() === 2"
+      [attr.aria-current]="step() === 1 ? 'step' : null"
+    >
+      <span class="n" aria-hidden="true">{{ step() === 2 ? '✓' : '1' }}</span
+      >{{ t.stepData }}
+    </li>
+    <li class="sep" aria-hidden="true"></li>
+    <li [class.on]="step() === 2" [attr.aria-current]="step() === 2 ? 'step' : null">
+      <span class="n" aria-hidden="true">2</span>{{ t.stepPaid }}
+    </li>
+  </ol>
+}
+
+<form [formRoot]="loanForm">
+  <mat-dialog-content>
+    @if (step() === 1) {
+      <div class="grid">
+        <div class="full">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t.name }}</mat-label>
+            <input
+              matInput
+              id="loan-name"
+              autocomplete="off"
+              [formField]="loanForm.name"
+              [attr.aria-invalid]="message(loanForm.name) !== null"
+              aria-describedby="loan-name-msg"
+              (input)="onNameInput()"
+            />
+          </mat-form-field>
+          <p id="loan-name-msg" [class]="message(loanForm.name) ? 'alert' : 'hint'">
+            {{ message(loanForm.name) ?? t.nameHint }}
+          </p>
+        </div>
+
+        <div class="full kind">
+          <span class="label" id="loan-kind-label">{{ t.kind }}</span>
+          <mat-button-toggle-group
+            hideSingleSelectionIndicator
+            aria-labelledby="loan-kind-label"
+            [value]="kind()"
+            (change)="setKind($event.value)"
+          >
+            @for (k of kinds; track k) {
+              <mat-button-toggle [value]="k">{{ kindNames[k] }}</mat-button-toggle>
+            }
+          </mat-button-toggle-group>
+        </div>
+
+        <div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t.quota }}</mat-label>
+            <input
+              matInput
+              inputmode="decimal"
+              autocomplete="off"
+              [formField]="loanForm.quota"
+              [attr.aria-invalid]="message(loanForm.quota) !== null"
+              aria-describedby="loan-quota-msg"
+            />
+            <span matTextSuffix>€</span>
+          </mat-form-field>
+          <p id="loan-quota-msg" [class]="message(loanForm.quota) ? 'alert' : 'hint'">
+            {{ message(loanForm.quota) ?? t.quotaHint }}
+          </p>
+        </div>
+
+        <div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t.count }}</mat-label>
+            <input
+              matInput
+              inputmode="numeric"
+              autocomplete="off"
+              [formField]="loanForm.count"
+              [attr.aria-invalid]="message(loanForm.count) !== null"
+              aria-describedby="loan-count-msg"
+            />
+          </mat-form-field>
+          <p id="loan-count-msg" [class]="message(loanForm.count) ? 'alert' : 'hint'">
+            {{ message(loanForm.count) ?? t.countHint }}
+          </p>
+        </div>
+
+        <div class="full">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
+            <mat-label>{{ t.firstDate }}</mat-label>
+            <input
+              matInput
+              autocomplete="off"
+              [matDatepicker]="firstPicker"
+              [value]="firstDueValue()"
+              [placeholder]="t.datePlaceholder"
+              [attr.aria-invalid]="message(loanForm.firstDueDate) !== null"
+              aria-describedby="loan-date-msg"
+              (dateInput)="setDate($event)"
+              (dateChange)="setDate($event)"
+            />
+            <mat-datepicker-toggle matIconSuffix [for]="firstPicker" />
+            <mat-datepicker #firstPicker />
+          </mat-form-field>
+          <p id="loan-date-msg" [class]="message(loanForm.firstDueDate) ? 'alert' : 'hint'">
+            {{ message(loanForm.firstDueDate) ?? t.firstDateHint }}
+          </p>
+        </div>
+      </div>
+
+      <div class="preview" aria-live="polite">
+        @if (preview(); as p) {
+          <p class="line">
+            <strong>{{ p.line }}</strong> · {{ p.range }}
+          </p>
+          <p class="stats">
+            <span
+              >{{ t.previewTotal }} <b>{{ p.totalCents | cents }}</b></span
+            >
+            <span
+              >{{ t.previewPast }} <b>{{ p.pastCount }}</b></span
+            >
+            <span
+              >{{ t.previewLeft }} <b>{{ p.pendingCount }}</b> · {{ p.pendingCents | cents }}</span
+            >
+          </p>
+          @if (p.dots; as dots) {
+            <div class="dots" aria-hidden="true">
+              @for (past of dots; track $index) {
+                <span [class.past]="past"></span>
+              }
+            </div>
+            <p class="dots-legend" aria-hidden="true">
+              <span><span class="key past"></span>{{ t.legendPast }}</span>
+              <span><span class="key"></span>{{ t.legendFuture }}</span>
+            </p>
+          }
+          @if (p.nextHint; as hint) {
+            <p class="hint">{{ hint }}</p>
+          }
+        } @else {
+          <p class="hint">{{ t.previewEmpty }}</p>
+        }
+      </div>
+
+      <details #more class="more" [open]="moreOpen()" (toggle)="moreOpen.set(more.open)">
+        <summary>
+          <span>{{ t.more }}</span>
+          <small>{{ t.moreHint }}</small>
+          <mat-icon fontIcon="expand_more" aria-hidden="true" />
+        </summary>
+        <div class="grid">
+          <div>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ t.lender }}</mat-label>
+              <input
+                matInput
+                autocomplete="off"
+                [formField]="loanForm.lender"
+                [attr.aria-invalid]="message(loanForm.lender) !== null"
+              />
+            </mat-form-field>
+            @if (message(loanForm.lender); as m) {
+              <p class="alert">{{ m }}</p>
+            }
+          </div>
+          <div>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ t.account }}</mat-label>
+              <select matNativeControl [formField]="loanForm.accountId">
+                @for (account of accounts; track account.id) {
+                  <option [value]="account.id">{{ account.name }}</option>
+                }
+              </select>
+            </mat-form-field>
+          </div>
+          <div class="full">
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ t.category }}</mat-label>
+              <select matNativeControl [formField]="loanForm.categoryId">
+                <option value="">{{ t.noCategory }}</option>
+                @for (option of categories(); track option.id) {
+                  <option [value]="option.id">{{ option.label }}</option>
+                }
+              </select>
+            </mat-form-field>
+          </div>
+          <div>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ t.principal }}</mat-label>
+              <input
+                matInput
+                inputmode="decimal"
+                autocomplete="off"
+                [formField]="loanForm.principal"
+                [attr.aria-invalid]="message(loanForm.principal) !== null"
+              />
+              <span matTextSuffix>€</span>
+            </mat-form-field>
+            @if (message(loanForm.principal); as m) {
+              <p class="alert">{{ m }}</p>
+            }
+          </div>
+          <div>
+            <mat-form-field appearance="outline" subscriptSizing="dynamic">
+              <mat-label>{{ t.rate }}</mat-label>
+              <input
+                matInput
+                inputmode="decimal"
+                autocomplete="off"
+                [formField]="loanForm.rate"
+                [attr.aria-invalid]="message(loanForm.rate) !== null"
+              />
+              <span matTextSuffix>%</span>
+            </mat-form-field>
+            @if (message(loanForm.rate); as m) {
+              <p class="alert">{{ m }}</p>
+            }
+          </div>
+          <p class="full interest" aria-live="polite">{{ interest() }}</p>
+
+          <div class="full">
+            <mat-checkbox [checked]="shared()" (change)="shared.set($event.checked)">
+              {{ t.shared }}
+            </mat-checkbox>
+          </div>
+          @if (shared()) {
+            <div>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ t.person }}</mat-label>
+                <select
+                  matNativeControl
+                  [formField]="loanForm.personId"
+                  [attr.aria-invalid]="message(loanForm.personId) !== null"
+                >
+                  <option value=""></option>
+                  @for (person of people(); track person.id) {
+                    <option [value]="person.id">{{ person.name }}</option>
+                  }
+                  <option [value]="newPerson">{{ t.newPerson }}</option>
+                </select>
+              </mat-form-field>
+              @if (message(loanForm.personId); as m) {
+                <p class="alert">{{ m }}</p>
+              }
+            </div>
+            <div>
+              <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                <mat-label>{{ t.part }}</mat-label>
+                <input
+                  matInput
+                  inputmode="decimal"
+                  autocomplete="off"
+                  [formField]="loanForm.part"
+                  [attr.aria-invalid]="message(loanForm.part) !== null"
+                />
+                <span matTextSuffix>€</span>
+              </mat-form-field>
+              <p [class]="message(loanForm.part) ? 'alert' : 'hint'">
+                {{ message(loanForm.part) ?? partHint() }}
+              </p>
+            </div>
+            @if (loanForm.personId().value() === newPerson) {
+              <div class="full">
+                <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                  <mat-label>{{ t.personName }}</mat-label>
+                  <input
+                    matInput
+                    autocomplete="off"
+                    [formField]="loanForm.personName"
+                    [attr.aria-invalid]="message(loanForm.personName) !== null"
+                  />
+                </mat-form-field>
+                @if (message(loanForm.personName); as m) {
+                  <p class="alert">{{ m }}</p>
+                }
+              </div>
+            }
+          }
+        </div>
+      </details>
+    } @else {
+      @if (summary(); as s) {
+        <p class="summary" aria-live="polite">
+          <span
+            ><b>{{ s.past }}</b></span
+          >
+          <span class="ok">✓ {{ s.ready }}</span>
+          @if (s.maybe; as maybe) {
+            <span class="maybe">? {{ maybe }}</span>
+          }
+          @if (s.missing; as missing) {
+            <span>{{ missing }}</span>
+          }
+        </p>
+        <p class="hint searched">{{ searchedIn() }}</p>
+        <ul class="rows">
+          @for (view of rowViews(); track view.row.number) {
+            <li [id]="'loan-row-' + view.row.number" [class]="'state-' + view.row.status">
+              <div class="row">
+                <div class="when">
+                  <b>{{ view.date }}</b>
+                  <span>{{ view.quota }}</span>
+                </div>
+                <div class="what">
+                  @switch (view.row.status) {
+                    @case ('found') {
+                      <span class="status">✓ {{ t.found }}</span>
+                      <span class="movement">{{ view.movement }}</span>
+                    }
+                    @case ('chosen') {
+                      <span class="status">✓ {{ t.chosen }}</span>
+                      <span class="movement">{{ view.movement }}</span>
+                    }
+                    @case ('maybe') {
+                      <span class="status">? {{ t.maybe }}</span>
+                      <span class="movement">{{ view.movement }}</span>
+                      <span class="hint">{{ t.maybeHint }}</span>
+                    }
+                    @case ('offBook') {
+                      <span class="status">✓ {{ t.offBook }}</span>
+                      <span class="hint">{{ t.offBookHint }}</span>
+                    }
+                    @case ('pending') {
+                      <span class="status">{{ t.pending }}</span>
+                      <span class="hint">{{ t.pendingHint }}</span>
+                    }
+                    @default {
+                      <span class="status">{{ t.missing }}</span>
+                      <span class="hint">{{ view.missingHint }}</span>
+                    }
+                  }
+                </div>
+                <div class="actions">
+                  @switch (view.row.status) {
+                    @case ('maybe') {
+                      <button mat-stroked-button type="button" (click)="confirmMaybe(view.row)">
+                        {{ t.yes }}
+                      </button>
+                      <button
+                        mat-button
+                        type="button"
+                        [attr.aria-expanded]="openSearch() === view.row.number"
+                        (click)="toggleSearch(view.row.number)"
+                      >
+                        {{ t.searchOther }}
+                      </button>
+                    }
+                    @case ('missing') {
+                      <button
+                        mat-stroked-button
+                        type="button"
+                        [attr.aria-expanded]="openSearch() === view.row.number"
+                        (click)="toggleSearch(view.row.number)"
+                      >
+                        <mat-icon fontIcon="search" aria-hidden="true" />
+                        {{ t.search }}
+                      </button>
+                    }
+                    @case ('pending') {
+                      <button
+                        mat-button
+                        type="button"
+                        [attr.aria-expanded]="openSearch() === view.row.number"
+                        (click)="toggleSearch(view.row.number)"
+                      >
+                        {{ t.search }}
+                      </button>
+                    }
+                    @case ('offBook') {
+                      <button
+                        mat-button
+                        type="button"
+                        [attr.aria-expanded]="openSearch() === view.row.number"
+                        (click)="toggleSearch(view.row.number)"
+                      >
+                        {{ t.search }}
+                      </button>
+                    }
+                    @default {
+                      <button
+                        mat-button
+                        type="button"
+                        [attr.aria-expanded]="openSearch() === view.row.number"
+                        (click)="toggleSearch(view.row.number)"
+                      >
+                        {{ t.change }}
+                      </button>
+                    }
+                  }
+                </div>
+              </div>
+              @if (openSearch() === view.row.number) {
+                <app-installment-search
+                  [due]="view.row"
+                  [total]="context().total"
+                  [cents]="context().cents"
+                  [accountId]="context().accountId"
+                  [loanId]="detail?.id ?? null"
+                  [initialRange]="searchRange(view.row)"
+                  [linked]="linked()"
+                  (link)="onLink(view.row.number, $event)"
+                  (offBook)="onOffBook(view.row.number)"
+                  (pending)="onPending(view.row.number)"
+                  (closed)="closeSearch(view.row.number)"
+                />
+              }
+            </li>
+          }
+        </ul>
+        @if (future(); as future) {
+          <p class="hint">{{ future }}</p>
+        }
+      } @else {
+        <p class="loading" role="status">
+          <mat-progress-spinner mode="indeterminate" diameter="20" aria-hidden="true" />
+          {{ t.searching }}
+        </p>
+      }
+    }
+
+    @if (error(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+
+  <mat-dialog-actions>
+    @if (step() === 1) {
+      <span class="spacer"></span>
+      <button mat-button type="button" mat-dialog-close>{{ t.cancel }}</button>
+      <button mat-flat-button type="submit" [disabled]="saving()">
+        {{ hasPast() ? t.next : t.save }}
+      </button>
+    } @else {
+      <button mat-button type="button" (click)="back()">{{ t.back }}</button>
+      <span class="spacer"></span>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="saving() || !rows()"
+        (click)="saveWithRows()"
+      >
+        {{ t.saveLoan }}
+      </button>
+    }
+  </mat-dialog-actions>
+</form>

@@ -1,0 +1,197 @@
+<header class="page-header">
+  <h2>{{ texts.metrics.title }}</h2>
+  @if (selection.year(); as year) {
+    <app-year-nav
+      [years]="selection.available()"
+      [year]="year"
+      (yearChange)="selection.select($event)"
+    />
+  }
+</header>
+
+@if (db.ready() && !selection.empty()) {
+  @if (metrics(); as m) {
+    <section class="kpis" [attr.aria-label]="texts.metrics.kpis">
+      @for (kpi of kpis(); track kpi.key) {
+        <app-metric-tile
+          class="card"
+          [label]="kpi.label"
+          [metric]="kpi.metric"
+          [sparkColor]="kpi.color"
+          [upIsGood]="kpi.upIsGood"
+          [previousMonth]="previousMonthName()"
+        />
+      }
+    </section>
+
+    @if (savings(); as rate) {
+      <section class="card savings" aria-labelledby="metrics-savings-title">
+        <h3 id="metrics-savings-title" class="savings-label">
+          {{ texts.metrics.savingsRate }} {{ m.year }}
+        </h3>
+        <p class="savings-rate">{{ rate.share }}</p>
+        <p class="savings-detail">
+          {{ rate.savedCents | cents }} {{ texts.metrics.savedOf }} {{ rate.incomeCents | cents }}
+          {{ texts.metrics.incomeIn }}
+        </p>
+        <svg class="savings-meter" aria-hidden="true" focusable="false">
+          <rect class="track" width="100%" height="8" rx="4" />
+          <rect class="fill" [attr.width]="savingsMeter()" height="8" rx="4" />
+        </svg>
+      </section>
+    }
+
+    <section class="card chart-card" aria-labelledby="metrics-trend-title">
+      <div class="chart-head">
+        <div>
+          <h3 id="metrics-trend-title">{{ texts.metrics.trendTitle }}</h3>
+          <p class="subtitle">{{ trendSubtitle() }}</p>
+        </div>
+        <mat-button-toggle-group
+          class="view-toggle"
+          hideSingleSelectionIndicator
+          [attr.aria-label]="texts.metrics.chartType + ': ' + texts.metrics.trendTitle"
+          [value]="views().trend"
+          (change)="setTrend($event.value)"
+        >
+          <mat-button-toggle value="lines" [aria-label]="texts.metrics.viewLines">
+            <mat-icon fontIcon="show_chart" aria-hidden="true" />
+            <span class="toggle-text">{{ texts.metrics.viewLines }}</span>
+          </mat-button-toggle>
+          <mat-button-toggle value="columns" [aria-label]="texts.metrics.viewColumns">
+            <mat-icon fontIcon="bar_chart" aria-hidden="true" />
+            <span class="toggle-text">{{ texts.metrics.viewColumns }}</span>
+          </mat-button-toggle>
+          <mat-button-toggle value="balance" [aria-label]="texts.metrics.viewBalance">
+            <mat-icon fontIcon="waterfall_chart" aria-hidden="true" />
+            <span class="toggle-text">{{ texts.metrics.viewBalance }}</span>
+          </mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+      @switch (views().trend) {
+        @case ('columns') {
+          <ul class="legend">
+            @for (series of trendSeries(); track series.key) {
+              <li><app-swatch [color]="series.color" />{{ series.name }}</li>
+            }
+          </ul>
+          <app-bar-chart
+            class="chart"
+            mode="grouped"
+            [series]="trendSeries()"
+            [months]="months()"
+            [label]="texts.metrics.trendTitle + ' ' + m.year"
+            [tooltip]="trendTooltip()"
+          />
+        }
+        @case ('balance') {
+          <ul class="legend">
+            @for (item of balanceLegend; track item.key) {
+              <li><app-swatch [color]="item.color" />{{ item.name }}</li>
+            }
+          </ul>
+          <app-bar-chart
+            class="chart"
+            mode="diverging"
+            [series]="balanceSeries()"
+            [months]="months()"
+            [label]="texts.metrics.balanceTitle + ' ' + m.year"
+            [tooltip]="balanceTooltip()"
+          />
+        }
+        @default {
+          <ul class="legend">
+            @for (series of trendSeries(); track series.key) {
+              <li><app-swatch shape="line" [color]="series.color" />{{ series.name }}</li>
+            }
+          </ul>
+          <app-line-chart
+            class="chart"
+            [series]="trendSeries()"
+            [months]="months()"
+            [label]="texts.metrics.trendTitle + ' ' + m.year"
+            [tooltip]="trendTooltip()"
+          />
+        }
+      }
+      <app-chart-table
+        [caption]="texts.metrics.trendTitle + ' ' + m.year"
+        [months]="months()"
+        [rows]="trendTable()"
+      />
+    </section>
+
+    <section class="by-category" aria-labelledby="metrics-category-title">
+      <h3 id="metrics-category-title">{{ texts.metrics.byCategory }}</h3>
+      @if (categories().length === 0) {
+        <p class="subtitle">{{ texts.metrics.noCategories }}</p>
+      } @else {
+        <p class="subtitle">
+          {{ texts.metrics.byCategoryHintStart }} {{ monthName() }}
+          {{ texts.metrics.byCategoryHintEnd }}
+        </p>
+
+        <app-spending-block
+          [items]="categoryItems()"
+          [labels]="categoryLabels"
+          [year]="m.year"
+          [month]="m.month"
+          [previousMonth]="previousMonthName()"
+          [expenseMonths]="m.expense.months"
+          [view]="views().categories"
+          [heatScale]="views().heatScale"
+          (viewChange)="setCategories($event)"
+          (heatScaleChange)="setHeatScale($event)"
+        />
+      }
+    </section>
+
+    @if (parent(); as p) {
+      <section class="by-category" aria-labelledby="metrics-subcategory-title">
+        <div class="section-head">
+          <div>
+            <h3 id="metrics-subcategory-title">{{ texts.metrics.bySubcategory }}</h3>
+            <p class="subtitle">
+              {{ texts.metrics.byCategoryHintStart }} {{ monthName() }}
+              {{ texts.metrics.bySubcategoryHintEnd }}
+            </p>
+          </div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="parent-picker">
+            <mat-label>{{ texts.metrics.subcategoryOf }}</mat-label>
+            <select
+              #parentSelect
+              matNativeControl
+              [value]="p.id"
+              (change)="pickParent(parentSelect.value)"
+            >
+              @for (category of categories(); track category.id) {
+                <option [value]="category.id" [selected]="category.id === p.id">
+                  {{ category.name }}
+                </option>
+              }
+            </select>
+          </mat-form-field>
+        </div>
+        <app-spending-block
+          [items]="subcategoryItems()"
+          [labels]="subcategoryLabels()"
+          [year]="m.year"
+          [month]="m.month"
+          [previousMonth]="previousMonthName()"
+          [expenseMonths]="m.expense.months"
+          [view]="views().subcategories"
+          [heatScale]="views().subHeatScale"
+          (viewChange)="setSubcategories($event)"
+          (heatScaleChange)="setSubHeatScale($event)"
+        />
+      </section>
+    }
+  }
+} @else {
+  <app-empty-state
+    [status]="db.status()"
+    page="year"
+    [noAccount]="accounts.loaded() && accounts.account() === null"
+    [account]="accounts.account()"
+  />
+}

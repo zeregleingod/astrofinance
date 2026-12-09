@@ -1,0 +1,185 @@
+// Piezas comunes de la página de suscripciones y financiaciones (ADR-0040): las tarjetas, las
+// cabeceras de los gráficos y las leyendas, como en Métricas.
+@mixin panel {
+  :host {
+    position: relative;
+    display: block;
+  }
+
+  .card {
+    background: var(--mat-sys-surface-container-lowest);
+    border-radius: 16px;
+    padding: 16px;
+  }
+
+  h3 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+    font-weight: 600;
+  }
+
+  h4 {
+    margin: 8px 0 4px;
+    font: var(--mat-sys-label-large);
+    font-weight: 600;
+  }
+
+  .subtitle {
+    margin: 2px 0 12px;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-small);
+  }
+
+  .hint {
+    margin: 0;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .empty p {
+    margin: 0 0 8px;
+  }
+
+  .chart-card {
+    padding: 20px 20px 16px;
+    margin-bottom: 16px;
+  }
+
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .view-toggle {
+    --mat-button-toggle-height: 36px;
+    font: var(--mat-sys-label-large);
+
+    @media (width < 600px) {
+      width: 100%;
+
+      mat-button-toggle {
+        flex: 1;
+      }
+    }
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 4px 0 8px;
+    padding: 0;
+    list-style: none;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-small);
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+  }
+
+  .group-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    margin: 24px 0 8px;
+
+    span {
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-small);
+    }
+  }
+
+  .up {
+    color: var(--af-negative);
+    font-weight: 600;
+  }
+
+  .down {
+    color: var(--af-positive);
+    font-weight: 600;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font: var(--mat-sys-body-small);
+    font-variant-numeric: tabular-nums;
+  }
+
+  th,
+  td {
+    padding: 4px 8px;
+    text-align: right;
+    white-space: nowrap;
+    border-bottom: 1px solid var(--af-chart-grid);
+
+    &:first-child {
+      text-align: left;
+    }
+  }
+
+  th {
+    font-weight: 500;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  details.ended {
+    margin-top: 16px;
+
+    > summary {
+      width: fit-content;
+      margin-bottom: 8px;
+      border-radius: 4px;
+      color: var(--mat-sys-primary);
+      font: var(--mat-sys-label-large);
+      cursor: pointer;
+
+      &:focus-visible {
+        outline: 2px solid var(--mat-sys-primary);
+        outline-offset: 2px;
+      }
+    }
+  }
+
+  .muted-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-radius: 16px;
+    background: var(--mat-sys-surface-container-lowest);
+
+    li {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 4px 12px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--af-chart-grid);
+      color: var(--mat-sys-on-surface-variant);
+      font: var(--mat-sys-body-medium);
+
+      &:first-child {
+        border-top: 0;
+      }
+    }
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}

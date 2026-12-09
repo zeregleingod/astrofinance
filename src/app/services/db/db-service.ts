@@ -12,6 +12,17 @@ import type {
   ImportBatchInput,
   ImportBatchResult,
 } from '@domain/imports/import-batch';
+import type { FixedPaymentRow, SuggestionAnswer } from '@domain/recurring/fixed-payments';
+import type { InstallmentMatch, PaymentCandidate } from '@domain/recurring/installment-match';
+import type {
+  CandidateSearch,
+  LoanDetail,
+  LoanSave,
+  LoanSaveResult,
+  MatchRequest,
+  Person,
+} from '@domain/recurring/loan-draft';
+import type { LoanRow, LoanStatus } from '@domain/recurring/loans';
 import type { MonthReport } from '@domain/reports/month-report';
 import type { SummaryOrigin } from '@domain/reports/summary-origin';
 import type { TransactionRow } from '@domain/reports/transaction-row';
@@ -253,6 +264,64 @@ export class DbService {
     return this.call((c) => c.call('transactions', { period, accountId }, { signal }));
   }
 
+  /** Las suscripciones y recibos de la cuenta, con sus cobros (ADR-0040). */
+  fixedPayments(accountId: number, signal?: AbortSignal): Promise<readonly FixedPaymentRow[]> {
+    return this.call((c) => c.call('fixedPayments', { accountId }, { signal }));
+  }
+
+  /** Las financiaciones de la cuenta, con las cuotas guardadas (ADR-0040). */
+  loans(accountId: number, signal?: AbortSignal): Promise<readonly LoanRow[]> {
+    return this.call((c) => c.call('loans', { accountId }, { signal }));
+  }
+
+  /** Añade o descarta una serie sugerida y avisa de que hay datos nuevos. */
+  async resolveSuggestion(answer: SuggestionAnswer): Promise<void> {
+    await this.call((c) => c.call('resolveSuggestion', answer));
+    this.dataChanged();
+  }
+
+  /** Las personas con las que se puede compartir una financiación. */
+  people(): Promise<readonly Person[]> {
+    return this.call((c) => c.call('people', undefined));
+  }
+
+  /** Una financiación tal como se edita (ADR-0041). */
+  loanDetail(id: number): Promise<LoanDetail> {
+    return this.call((c) => c.call('loanDetail', { id }));
+  }
+
+  /** Da de alta o guarda una financiación y avisa de que hay datos nuevos si se guardó. */
+  async saveLoan(input: LoanSave): Promise<LoanSaveResult> {
+    const result = await this.call((c) => c.call('saveLoan', input));
+    if (result.ok) this.dataChanged();
+    return result;
+  }
+
+  /** Termina antes una financiación o la vuelve a activar. */
+  async setLoanStatus(id: number, status: LoanStatus): Promise<void> {
+    await this.call((c) => c.call('setLoanStatus', { id, status }));
+    this.dataChanged();
+  }
+
+  /** Borra una financiación; sus movimientos se quedan. */
+  async deleteLoan(id: number): Promise<void> {
+    await this.call((c) => c.call('deleteLoan', { id }));
+    this.dataChanged();
+  }
+
+  /** Los cargos que pueden pagar una cuota (búsqueda a mano). */
+  paymentCandidates(
+    search: CandidateSearch,
+    signal?: AbortSignal,
+  ): Promise<readonly PaymentCandidate[]> {
+    return this.call((c) => c.call('paymentCandidates', search, { signal }));
+  }
+
+  /** El movimiento que parece pagar cada cuota vencida. */
+  proposeInstallmentLinks(request: MatchRequest): Promise<readonly InstallmentMatch[]> {
+    return this.call((c) => c.call('proposeInstallmentLinks', request));
+  }
+
   /** Todos los movimientos de la cuenta, del más reciente al más antiguo. */
   allTransactions(accountId: number, signal?: AbortSignal): Promise<readonly TransactionRow[]> {
     return this.call((c) =>
@@ -455,6 +524,17 @@ export class DbService {
     );
     if (result.inserted > 0) this.dataChanged();
     return result;
+  }
+
+  /** La categoría que se eligió para cada bloque del libro de gastos (ADR-0037). */
+  ledgerCategories(): Promise<Readonly<Record<string, number>>> {
+    return this.call((c) => c.call('ledgerCategories', undefined));
+  }
+
+  /** Recuerda la categoría de los bloques del libro para la próxima importación. */
+  async saveLedgerCategories(categories: Readonly<Record<string, number | null>>): Promise<void> {
+    await this.call((c) => c.call('saveLedgerCategories', { categories }));
+    this.dataChanged();
   }
 
   /** Avisa a las consultas de que hay datos nuevos y anota que la BD ya tiene algo del usuario. */

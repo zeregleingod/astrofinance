@@ -132,6 +132,8 @@ describe('borrador de importación', () => {
       categorySource: 'manual',
       ruleId: null,
       dedupeHash: hashOf(5),
+      bookedDate: null,
+      refundOf: null,
     });
     expect(batch.rows[0]).toMatchObject({
       description: 'PRESTAMOS ADEUDO CUOTA N.0000000001 31/01/26',

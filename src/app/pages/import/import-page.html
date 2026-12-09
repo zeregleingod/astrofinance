@@ -21,6 +21,7 @@
         <section class="panel">
           <p>{{ texts.imports.intro }}</p>
           <p class="hint">{{ texts.imports.banks }} {{ banks }}. {{ texts.imports.formats }}</p>
+          <p class="hint">{{ texts.ledger.hint }}</p>
           @if (accounts.account(); as current) {
             <div class="target">
               <label for="import-account">{{ texts.imports.target }}</label>
@@ -287,6 +288,22 @@
             {{ texts.imports.save }} ({{ summary().toSave }})
           </button>
         </footer>
+      }
+    }
+
+    @case ('libro') {
+      @if (ledger(); as current) {
+        @if (target(); as account) {
+          <app-ledger-review
+            [ledger]="current.file"
+            [account]="account"
+            [tree]="current.tree"
+            [existing]="current.existing"
+            [remembered]="current.remembered"
+            (saved)="ledgerSaved($event)"
+            (cancelled)="reset()"
+          />
+        }
       }
     }
 

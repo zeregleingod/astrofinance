@@ -111,7 +111,7 @@ test('un fichero que no es un extracto se rechaza con un mensaje claro', async (
 
 test('en la demo no se puede importar', async ({ page }) => {
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await openNav(page);
   await page.getByRole('link', { name: 'Importar extracto' }).click();
 

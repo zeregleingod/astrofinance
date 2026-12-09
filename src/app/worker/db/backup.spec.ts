@@ -4,7 +4,7 @@ import { exportDatabase, openDatabaseFile } from './backup';
 import { createDbHandlers } from './db-handlers';
 import { migrate } from './migrate';
 import { MIGRATIONS } from './migrations';
-import { loadDemoData } from './seeds/demo-data';
+import { DEMO_PERIODS, loadDemoData } from './seeds/demo-data';
 import { wrapDatabase, type SqlDb } from './sql-db';
 
 /** La cuenta principal de la demo: los informes son siempre de una cuenta (ADR-0035). */
@@ -123,7 +123,7 @@ describe('copia de la base de datos en un fichero', () => {
       expect(await handlers.periods(MAIN)).toEqual([]);
 
       expect((await handlers.openFile({ bytes })).transactions).toBeGreaterThan(0);
-      expect(await handlers.periods(MAIN)).toEqual(['2026-07', '2026-08', '2026-09']);
+      expect(await handlers.periods(MAIN)).toEqual([...DEMO_PERIODS]);
       expect((await handlers.monthReport({ period: '2026-09', ...MAIN })).period).toBe('2026-09');
       const id = await handlers.createCategory({ parentId: null, name: 'Mascotas', color: null });
       expect(await handlers.deleteCategory({ id })).toBe(0);
@@ -132,7 +132,7 @@ describe('copia de la base de datos en un fichero', () => {
     it('abre un fichero aunque no hubiera ninguna BD abierta', async () => {
       const handlers = createDbHandlers(() => Promise.resolve(sqlite3));
       await handlers.openFile({ bytes: demoFile() });
-      expect((await handlers.periods(MAIN)).length).toBe(3);
+      expect((await handlers.periods(MAIN)).length).toBe(DEMO_PERIODS.length);
     });
 
     it('si el fichero no vale, la BD abierta queda como estaba', async () => {
@@ -146,7 +146,7 @@ describe('copia de la base de datos en un fichero', () => {
         RangeError,
       );
 
-      expect((await handlers.periods(MAIN)).length).toBe(3);
+      expect((await handlers.periods(MAIN)).length).toBe(DEMO_PERIODS.length);
     });
 
     it('no hay nada que exportar sin una BD abierta', async () => {

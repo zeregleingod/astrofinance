@@ -2,7 +2,7 @@ import type { MonthReport } from '@domain/reports/month-report';
 import sqlite3InitModule, { type Database, type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import { migrate } from '../migrate';
 import { MIGRATIONS } from '../migrations';
-import { loadDemoData } from '../seeds/demo-data';
+import { DEMO_PERIODS, loadDemoData } from '../seeds/demo-data';
 import { wrapDatabase, type SqlDb } from '../sql-db';
 import {
   allTransactions,
@@ -34,7 +34,7 @@ describe('consultas de informes (sobre la demo)', () => {
   afterEach(() => raw.close());
 
   it('lista los periodos con movimientos en orden', () => {
-    expect(listPeriods(db)).toEqual(['2026-07', '2026-08', '2026-09']);
+    expect(listPeriods(db)).toEqual([...DEMO_PERIODS]);
   });
 
   describe('de una sola cuenta (ADR-0035)', () => {
@@ -50,7 +50,7 @@ describe('consultas de informes (sobre la demo)', () => {
       expect(lists[0]?.every((tx) => tx.accountName === 'Cuenta principal')).toBe(true);
       expect(lists[1]?.every((tx) => tx.accountName === 'Hucha viajes')).toBe(true);
       expect(lists.reduce((n, list) => n + list.length, 0)).toBe(allTransactions(db).length);
-      expect(listPeriods(db, ids[1] ?? 0)).toEqual(['2026-07', '2026-08', '2026-09']);
+      expect(listPeriods(db, ids[1] ?? 0)).toEqual([...DEMO_PERIODS]);
       expect(monthTransactions(db, '2026-09', null, ids[1] ?? 0).length).toBeGreaterThan(0);
       expect(listPeriods(db, 999)).toEqual([]);
     });
@@ -198,12 +198,12 @@ describe('consultas de informes (sobre la demo)', () => {
 
     it('marca solo los meses con movimientos y suma el año', () => {
       const year = yearReport(db, 2026);
-      expect(year.monthsWithData.flatMap((has, i) => (has ? [i + 1] : []))).toEqual([7, 8, 9]);
+      expect(year.monthsWithData.every(Boolean)).toBe(true);
       const housing = year.groups.find((g) => g.name === 'Hipoteca y vivienda');
       expect(housing?.totalCents).toBe(
-        ['2026-07', '2026-08', '2026-09']
-          .map((p) => monthReport(db, p).groups.find((g) => g.name === 'Hipoteca y vivienda'))
-          .reduce((acc, g) => acc + (g?.totalCents ?? 0), 0),
+        DEMO_PERIODS.map((p) =>
+          monthReport(db, p).groups.find((g) => g.name === 'Hipoteca y vivienda'),
+        ).reduce((acc, g) => acc + (g?.totalCents ?? 0), 0),
       );
     });
 

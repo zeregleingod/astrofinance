@@ -1,0 +1,239 @@
+<p class="answered" role="status">{{ answered() }}</p>
+
+@if (empty()) {
+  <div class="card empty">
+    <p>{{ texts.fixedPayments.emptySubscriptions }}</p>
+    <p class="hint">{{ texts.fixedPayments.emptySubscriptionsHint }}</p>
+  </div>
+} @else {
+  @if (changes().length) {
+    <section class="notice" aria-labelledby="price-changes-title">
+      <mat-icon class="notice-icon" fontIcon="sell" aria-hidden="true" />
+      <div>
+        <h3 id="price-changes-title">{{ changesTitle() }}</h3>
+        <ul class="changes">
+          @for (c of changes(); track $index) {
+            @if (c) {
+              <li>
+                <strong>{{ c.name }}</strong>
+                {{ c.from | cents }} → {{ c.to | cents }}
+                <span [class]="c.up ? 'up' : 'down'">
+                  <span aria-hidden="true">{{ c.up ? '▲' : '▼' }}</span>
+                  <span class="visually-hidden">{{
+                    c.up ? texts.fixedPayments.rose : texts.fixedPayments.fell
+                  }}</span>
+                  {{ c.delta | cents }}
+                </span>
+                ({{ c.up ? '+' : '−' }}{{ c.share }}) {{ c.since }}
+              </li>
+            }
+          }
+        </ul>
+      </div>
+    </section>
+  }
+
+  @for (s of suggestions(); track s.id) {
+    <section class="suggest" [attr.aria-label]="texts.fixedPayments.suggestTitle">
+      <p>
+        <strong>{{ texts.fixedPayments.suggestTitle }}</strong>
+        {{ s.text }}
+      </p>
+      <div class="actions">
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="busy()"
+          (click)="answer(s.id, s.name, true)"
+        >
+          {{ texts.fixedPayments.suggestAccept }}
+        </button>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="busy()"
+          (click)="answer(s.id, s.name, false)"
+        >
+          {{ texts.fixedPayments.suggestReject }}
+        </button>
+      </div>
+    </section>
+  }
+
+  @if (series().length) {
+    <section class="card chart-card" aria-labelledby="monthly-title">
+      <div class="chart-head">
+        <div>
+          <h3 id="monthly-title">{{ texts.fixedPayments.monthlyTitle }}</h3>
+          <p class="subtitle">{{ subtitle() }}</p>
+        </div>
+        <mat-button-toggle-group
+          class="view-toggle"
+          hideSingleSelectionIndicator
+          [attr.aria-label]="texts.fixedPayments.scope"
+          [value]="scope()"
+          (change)="scope.set($event.value)"
+        >
+          <mat-button-toggle value="subs">{{ texts.fixedPayments.scopeSubs }}</mat-button-toggle>
+          <mat-button-toggle value="all">{{ texts.fixedPayments.scopeAll }}</mat-button-toggle>
+        </mat-button-toggle-group>
+      </div>
+      <ul class="legend">
+        @for (s of series(); track s.key) {
+          <li (mouseenter)="hover(s.key)" (mouseleave)="hover(null)">
+            <app-swatch [color]="s.color" />{{ s.name }}
+          </li>
+        }
+      </ul>
+      <app-bar-chart
+        mode="stacked"
+        [series]="series()"
+        [months]="months()"
+        [label]="chartLabel()"
+        [tooltip]="tooltip()"
+        [highlight]="highlight()"
+      />
+      <app-chart-table [caption]="chartLabel()" [months]="months()" [rows]="tableRows()" />
+    </section>
+  }
+
+  @for (list of lists(); track list.key) {
+    <section class="group" [attr.aria-labelledby]="'group-' + list.key">
+      <div class="group-title">
+        <h3 [id]="'group-' + list.key">{{ list.title }}</h3>
+        <span>{{ list.items.length }} · {{ list.average }}</span>
+      </div>
+      <ul class="list">
+        @for (row of list.rows; track row.payment.row.id) {
+          <li class="item">
+            <button
+              type="button"
+              class="row"
+              [attr.aria-expanded]="isOpen(row.payment.row.id)"
+              [attr.aria-controls]="row.id"
+              (click)="toggle(row.payment.row.id)"
+              (mouseenter)="hover(seriesOf(row.payment.row))"
+              (mouseleave)="hover(null)"
+              (focus)="hover(seriesOf(row.payment.row))"
+              (blur)="hover(null)"
+            >
+              <span class="c-name">
+                <span class="name">
+                  @if (row.payment.row.kind === 'suscripcion') {
+                    <app-swatch [color]="color(row.payment.row.id)" />
+                  }
+                  {{ row.payment.row.name }}
+                </span>
+                <span class="meta">{{ row.meta }}</span>
+              </span>
+              <span class="c-chart">
+                @if (row.payment.row.charges.length) {
+                  <app-price-chart
+                    [charges]="row.payment.row.charges"
+                    [mini]="true"
+                    [recentSince]="recentSince()"
+                  />
+                }
+              </span>
+              <span class="c-amount">
+                <span class="amount">
+                  @if (row.amountCents !== null) {
+                    {{ row.amountCents | cents }}
+                  }
+                  <span class="per">{{ row.per }}</span>
+                </span>
+                @if (row.change; as change) {
+                  <span class="badge" [class.up]="change.up" [class.down]="!change.up">
+                    <span aria-hidden="true">{{ change.up ? '▲' : '▼' }}</span>
+                    {{ change.up ? texts.fixedPayments.rose : texts.fixedPayments.fell }}
+                    {{ change.cents | cents }}
+                  </span>
+                } @else {
+                  <span class="badge flat">{{ texts.fixedPayments.unchanged }}</span>
+                }
+              </span>
+              <span class="c-next">
+                <span class="label">{{ texts.fixedPayments.nextCharge }}</span>
+                <span class="num">
+                  {{ row.next }}
+                  @if (row.soon) {
+                    <span class="soon">· {{ row.soon }}</span>
+                  }
+                </span>
+              </span>
+              <span class="c-year">
+                <span class="label">{{ inYear() }}</span>
+                <span class="num">{{ row.payment.yearCents | cents }}</span>
+              </span>
+              <mat-icon class="chevron" fontIcon="expand_more" aria-hidden="true" />
+            </button>
+            <div class="detail" [id]="row.id" [hidden]="!isOpen(row.payment.row.id)">
+              @if (isOpen(row.payment.row.id)) {
+                @if (row.payment.row.charges.length) {
+                  <div>
+                    <h4>{{ texts.fixedPayments.priceHistory }}</h4>
+                    <app-price-chart [charges]="row.payment.row.charges" />
+                  </div>
+                  <div>
+                    <h4>{{ texts.fixedPayments.lastCharges }}</h4>
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">{{ texts.fixedPayments.date }}</th>
+                          <th scope="col">{{ texts.fixedPayments.amount }}</th>
+                          <th scope="col">{{ texts.fixedPayments.change }}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (c of lastCharges(row.payment); track c.key) {
+                          <tr>
+                            <td>{{ c.date }}</td>
+                            <td>{{ c.cents | cents }}</td>
+                            <td>
+                              @if (c.delta) {
+                                <span [class]="c.delta > 0 ? 'up' : 'down'">
+                                  <span aria-hidden="true">{{ c.delta > 0 ? '▲' : '▼' }}</span>
+                                  <span class="visually-hidden">{{
+                                    c.delta > 0
+                                      ? texts.fixedPayments.rose
+                                      : texts.fixedPayments.fell
+                                  }}</span>
+                                  {{ (c.delta > 0 ? c.delta : -c.delta) | cents }}
+                                </span>
+                              } @else {
+                                <span aria-hidden="true">—</span>
+                                <span class="visually-hidden">{{
+                                  texts.fixedPayments.unchanged
+                                }}</span>
+                              }
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else {
+                  <p class="hint">{{ texts.fixedPayments.noCharges }}</p>
+                }
+              }
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (ended().length) {
+    <details class="ended">
+      <summary>{{ endedTitle() }}</summary>
+      <ul class="muted-list">
+        @for (e of ended(); track e.id) {
+          <li>
+            <span>{{ e.name }} · {{ e.detail }}</span>
+            <span>{{ e.last }}{{ e.year ? ' · ' + e.year : '' }}</span>
+          </li>
+        }
+      </ul>
+    </details>
+  }
+}

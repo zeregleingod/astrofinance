@@ -138,7 +138,8 @@ describe('CategoryRulesPage', () => {
     const { rules, settled } = await setup();
 
     await settled(() => expect(rules()).toHaveLength(3));
-    expect(rules()[0]).toEqual(['Contiene', 'SUPERMERCADO', 'Variables › Comida', '6']);
+    // Dos compras al mes en el supermercado, todo el año.
+    expect(rules()[0]).toEqual(['Contiene', 'SUPERMERCADO', 'Variables › Comida', '24']);
     expect(rules()[2]?.slice(0, 2)).toEqual(['Empieza por', 'STREAMING DEMO']);
   });
 
@@ -208,7 +209,7 @@ describe('CategoryRulesPage', () => {
         'Expresión regular',
         '^super(mercado)?\\b',
         'Variables › Ocio',
-        '6',
+        '24',
       ]),
     );
     expect(status()).toBe('Regla guardada: Expresión regular «^super(mercado)?\\b»');

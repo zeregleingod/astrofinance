@@ -21,6 +21,8 @@ describe('ConceptRulesPage', () => {
     categorySource: 'ninguna',
     ruleId: null,
     dedupeHash: String(day).repeat(64).slice(0, 64),
+    bookedDate: null,
+    refundOf: null,
   });
 
   async function setup() {

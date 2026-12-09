@@ -42,12 +42,25 @@ describe('DashboardPage', () => {
 
   it('muestra el estado vacío', async () => {
     const element = await setup({ demo: false });
-    expect(text(element.querySelector('h2'))).toBe('Resumen');
+    expect(text(element.querySelector('h2'))).toBe('Resumen mensual');
     expect(text(element)).toContain('Todavía no hay movimientos.');
   });
 
-  it('con la demo abierta muestra el último mes con sus totales y bloques', async () => {
+  it('con la demo abierta muestra el último mes', async () => {
     const element = await setup({ demo: true });
+
+    expect(text(element.querySelector('app-month-nav p'))).toBe('diciembre de 2026');
+    const kpis = [...element.querySelectorAll('.kpi')].map((k) => [
+      text(k.querySelector('dt')),
+      text(k.querySelector('dd')),
+    ]);
+    // Diciembre, con la paga extra y su traspaso a la hucha de emergencias.
+    expect(kpis).toContainEqual(['Ingresos', '3.700,00 €']);
+    expect(kpis).toContainEqual(['Ahorro', '750,00 €']);
+  });
+
+  it('enseña los totales y los bloques de un mes', async () => {
+    const element = await setup({ demo: true, mes: '2026-09' });
 
     expect(text(element.querySelector('app-month-nav p'))).toBe('septiembre de 2026');
     const kpis = [...element.querySelectorAll('.kpi')].map((k) => [

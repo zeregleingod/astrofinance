@@ -93,18 +93,22 @@ export function commitImport(db: SqlDb, batch: ImportBatchInput): ImportBatchRes
     );
     const batchId = db.lastInsertId();
 
-    for (const row of rows) {
+    /** Id del movimiento guardado de cada posición del lote; los duplicados no tienen. */
+    const saved = new Map<number, number>();
+    batch.rows.forEach((row, position) => {
+      if (known.has(row.dedupeHash)) return;
       db.run(
-        `INSERT INTO transactions (account_id, op_date, value_date, amount_cents,
+        `INSERT INTO transactions (account_id, op_date, value_date, booked_date, amount_cents,
            balance_after_cents, description, original_description, description_source, note,
            bank_reference, category_id, category_source, rule_id, origin, import_batch_id,
            dedupe_hash)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT id FROM rules WHERE id = ?),
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT id FROM rules WHERE id = ?),
            'importado', ?, ?)`,
         [
           account.id,
           row.opDate,
           row.valueDate,
+          row.bookedDate,
           row.amountCents,
           row.balanceAfterCents,
           row.description,
@@ -120,7 +124,9 @@ export function commitImport(db: SqlDb, batch: ImportBatchInput): ImportBatchRes
           row.dedupeHash,
         ],
       );
-    }
+      saved.set(position, db.lastInsertId());
+    });
+    linkRefunds(db, batch.rows, saved);
 
     const periods = db
       .rows('SELECT DISTINCT period FROM transactions WHERE import_batch_id = ? ORDER BY period', [
@@ -128,6 +134,34 @@ export function commitImport(db: SqlDb, batch: ImportBatchInput): ImportBatchRes
       ])
       .map((row) => String(row['period']));
     return { inserted: rows.length, duplicates, accountName: account.name, periods };
+  });
+}
+
+/**
+ * Vincula cada devolución del lote con su gasto (ADR-0021, ADR-0037) si los dos se han guardado
+ * ahora. Se devuelve lo que cabe: nunca más que el ingreso ni más de lo que queda del gasto.
+ */
+function linkRefunds(
+  db: SqlDb,
+  rows: readonly ImportRowInput[],
+  saved: ReadonlyMap<number, number>,
+): void {
+  const left = new Map<number, number>();
+  rows.forEach((row, position) => {
+    if (row.refundOf === null) return;
+    const refundId = saved.get(position);
+    const expense = rows[row.refundOf];
+    const expenseId = saved.get(row.refundOf);
+    if (refundId === undefined || expense === undefined || expenseId === undefined) return;
+    const available = left.get(row.refundOf) ?? -expense.amountCents;
+    const amount = Math.min(row.amountCents, available);
+    if (amount <= 0) return;
+    left.set(row.refundOf, available - amount);
+    db.run(
+      `INSERT INTO reimbursements (expense_tx_id, reimbursement_tx_id, amount_cents)
+       VALUES (?, ?, ?)`,
+      [expenseId, refundId, amount],
+    );
   });
 }
 
@@ -180,10 +214,22 @@ export function importBatchParam(params: unknown): ImportBatchInput {
     dateFrom: date(batch, 'dateFrom'),
     dateTo: date(batch, 'dateTo'),
     openingBalanceCents: nullable(batch, 'openingBalanceCents', Number.isSafeInteger),
-    rows: rows.map(rowParam),
+    rows: refundsChecked(rows.map(rowParam)),
     duplicateCount: count(batch, 'duplicateCount'),
     errorCount: count(batch, 'errorCount'),
   };
+}
+
+/** Cada devolución apunta a un gasto del lote que no es ella misma. */
+function refundsChecked(rows: ImportRowInput[]): ImportRowInput[] {
+  for (const [position, row] of rows.entries()) {
+    if (row.refundOf === null) continue;
+    const expense = rows[row.refundOf];
+    if (row.refundOf === position || !expense || expense.amountCents >= 0 || row.amountCents <= 0) {
+      throw invalid('refundOf');
+    }
+  }
+  return rows;
 }
 
 export function hashesParam(params: unknown): string[] {
@@ -231,6 +277,12 @@ function rowParam(value: unknown): ImportRowInput {
     categorySource,
     ruleId,
     dedupeHash: hash(row, 'dedupeHash'),
+    bookedDate: nullable(row, 'bookedDate', isIsoDate),
+    refundOf: nullable(
+      row,
+      'refundOf',
+      (v) => Number.isSafeInteger(v) && Number(v) >= 0 && Number(v) < MAX_ROWS,
+    ),
   };
 }
 

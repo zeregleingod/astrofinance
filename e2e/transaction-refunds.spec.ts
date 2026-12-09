@@ -3,7 +3,7 @@ import { expect, movements, openDemo, test } from './fixtures';
 
 async function openTransactions(page: Page) {
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   const menu = page.getByRole('button', { name: 'Abrir menú' });
   if (await menu.isVisible()) await menu.click();
   await page.getByRole('link', { name: 'Movimientos' }).click();

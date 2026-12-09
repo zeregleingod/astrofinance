@@ -19,7 +19,8 @@ export interface NavSection {
  * Extrae los elementos de navegación de las rutas: toda ruta con `title` aparece en el menú.
  * Se excluyen comodines, redirecciones, rutas con parámetros y las marcadas con
  * `data: { nav: false }`. El icono (Material Symbols) se declara en `data: { icon }` y el
- * apartado del menú en `data: { section }`, que heredan las rutas hijas.
+ * apartado del menú en `data: { section }`, que heredan las rutas hijas. Si el título es largo
+ * para el menú, `data: { navLabel }` da uno más corto.
  *
  * El título y el apartado son un texto o una función sin argumentos que lo devuelve en el idioma
  * del momento (ADR-0027): llamada desde un `computed`, el menú cambia con el idioma.
@@ -64,7 +65,7 @@ function toNavItem(route: Route, path: string, section: string | undefined): Nav
   const icon: unknown = route.data?.['icon'];
   return {
     path: `/${path}`,
-    label: routeText(route.title) ?? '',
+    label: routeText(route.data?.['navLabel']) ?? routeText(route.title) ?? '',
     icon: typeof icon === 'string' ? icon : undefined,
     section,
   };

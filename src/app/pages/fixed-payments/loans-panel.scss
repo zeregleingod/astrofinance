@@ -1,0 +1,210 @@
+@use 'shared';
+
+@include shared.panel;
+
+.note {
+  margin: 6px 0 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.loans {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.loan {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  h4 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+    font-weight: 600;
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.lender,
+.shared {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.lender {
+  margin-top: 2px;
+}
+
+.kind {
+  padding: 1px 8px;
+  border: 1px solid var(--af-chart-axis);
+  border-radius: 999px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-label-small);
+  white-space: nowrap;
+}
+
+.quota {
+  font: var(--mat-sys-headline-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+
+  small {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-medium);
+  }
+}
+
+// Un cuadrado por cuota: las pagadas en el color de la financiación, la próxima con borde.
+.installments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+
+  span {
+    width: 14px;
+    height: 14px;
+    box-sizing: border-box;
+    border: 1.5px solid var(--af-chart-axis);
+    border-radius: 4px;
+  }
+
+  .paid {
+    border: 0;
+    background: var(--af-tone);
+  }
+
+  .next {
+    border: 2px solid var(--mat-sys-on-surface);
+  }
+}
+
+.progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+
+  .track {
+    fill: var(--af-chart-grid);
+  }
+
+  .fill {
+    fill: var(--af-tone);
+  }
+}
+
+.progress-text {
+  display: flex;
+  justify-content: space-between;
+  font: var(--mat-sys-body-medium);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 2px 0 0;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--af-chart-grid);
+
+  dt {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-small);
+  }
+
+  dd {
+    margin: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  small {
+    display: block;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-small);
+    font-weight: 400;
+  }
+}
+
+.next {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: color-mix(
+    in srgb,
+    var(--mat-sys-primary) 7%,
+    var(--mat-sys-surface-container-lowest)
+  );
+  font: var(--mat-sys-body-medium);
+
+  &.soon {
+    background: var(--af-notice);
+  }
+}
+
+.loan details summary {
+  width: fit-content;
+  border-radius: 4px;
+  color: var(--mat-sys-primary);
+  font: var(--mat-sys-label-large);
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+.schedule {
+  max-height: 240px;
+  margin-top: 6px;
+  overflow: auto;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+}
+
+tr.current td {
+  background: color-mix(in srgb, var(--mat-sys-primary) 7%, transparent);
+}
+
+.ended-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.head-side {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  margin: -6px -8px 0 0;
+}
+
+.ended-side {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}

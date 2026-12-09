@@ -55,6 +55,8 @@ export const STATEMENT_ERROR_CODES = [
   'fichero-vacio',
   'fichero-demasiado-grande',
   'fichero-ilegible',
+  /** Un libro de gastos sin hoja de resumen ni año en el nombre del fichero (ADR-0037). */
+  'libro-sin-anio',
 ] as const;
 
 export type StatementErrorCode = (typeof STATEMENT_ERROR_CODES)[number];

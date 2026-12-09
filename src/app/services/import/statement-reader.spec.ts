@@ -61,4 +61,15 @@ describe('StatementReader', () => {
     expect(await failure(reader.read(huge))).toBe('fichero-demasiado-grande');
     expect(created).toHaveLength(0);
   });
+
+  it('readFile distingue un extracto de un libro de gastos', async () => {
+    const { reader, created } = setup();
+
+    const file = await reader.readFile(sabadellFile());
+
+    expect(file.kind).toBe('extracto');
+    expect(file.kind === 'extracto' && file.statement.profileId).toBe('sabadell');
+    expect(await failure(reader.readFile(new File([], 'vacio.xls')))).toBe('fichero-vacio');
+    expect(created.map((worker) => worker.terminated())).toEqual([true, true]);
+  });
 });

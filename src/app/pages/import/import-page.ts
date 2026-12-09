@@ -8,6 +8,7 @@ import { AccountSelection } from '@services/accounts/account-selection';
 import { DbService } from '@services/db/db-service';
 import { StatementReader } from '@services/import/statement-reader';
 import type { AccountRow } from '@domain/accounts/account';
+import type { CategoryGroup } from '@domain/categories/category-tree';
 import { BANK_PROFILES } from '@domain/imports/bank-profiles';
 import { statementErrorCode } from '@domain/imports/bank-statement';
 import type { CategoryOption, ImportBatchResult } from '@domain/imports/import-batch';
@@ -24,13 +25,15 @@ import {
   type DraftRow,
 } from '@domain/imports/import-draft';
 import { statementPeriod, type ImportedStatement } from '@domain/imports/imported-statement';
+import type { LedgerFile } from '@domain/imports/ledger/ledger-file';
 import { centsToInput } from '@domain/money/parse-cents';
 import type { CategorySuggestion } from '@domain/suggestions/category-suggestion';
 import { GettingStarted } from '@ui/getting-started/getting-started';
 import { IsoDatePipe } from '@ui/format/iso-date-pipe';
 import { PeriodLabelPipe } from '@ui/format/period-label-pipe';
+import { LedgerReview } from './ledger-review';
 
-type Step = 'elegir' | 'leyendo' | 'revisar' | 'guardado';
+type Step = 'elegir' | 'leyendo' | 'revisar' | 'libro' | 'guardado';
 type RowStatus = 'new' | 'edited' | 'duplicate' | 'excluded' | 'invalid';
 
 const t = TEXTS.imports;
@@ -81,6 +84,7 @@ const SUGGESTION_LABELS: Readonly<
   imports: [
     GettingStarted,
     IsoDatePipe,
+    LedgerReview,
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
@@ -108,6 +112,13 @@ export class ImportPage {
   private readonly draft = signal<readonly DraftRow[]>([]);
   /** La cuenta a la que se sube el extracto que se revisa: la elegida al leerlo. */
   protected readonly target = signal<AccountRow | null>(null);
+  /** El libro de gastos que se revisa (ADR-0037), con lo que ya hay guardado de él. */
+  protected readonly ledger = signal<{
+    readonly file: LedgerFile;
+    readonly tree: readonly CategoryGroup[];
+    readonly existing: readonly string[];
+    readonly remembered: Readonly<Record<string, number>>;
+  } | null>(null);
 
   /** El extracto es de otro banco que la cuenta: puede que se haya elegido la que no es. */
   protected readonly bankMismatch = computed(() => {
@@ -156,8 +167,13 @@ export class ImportPage {
     this.error.set(null);
     this.step.set('leyendo');
     try {
-      const statement = await this.reader.read(file);
+      const read = await this.reader.readFile(file);
       if (!this.db.ready()) await this.db.openLocal();
+      if (read.kind === 'libro') {
+        await this.openLedger(read.ledger, target);
+        return;
+      }
+      const statement = read.statement;
       const [existing, categories, suggestions, descriptions] = await Promise.all([
         this.db.existingHashes(statement.movements.map((movement) => movement.dedupeHash)),
         this.db.categoryOptions(),
@@ -173,6 +189,27 @@ export class ImportPage {
       this.error.set(t.errors[statementErrorCode(error) ?? 'desconocido']);
       this.step.set('elegir');
     }
+  }
+
+  /** Prepara la importación del libro: lo ya guardado, las categorías y las de cada bloque. */
+  private async openLedger(file: LedgerFile, target: AccountRow): Promise<void> {
+    const [existing, tree, remembered] = await Promise.all([
+      this.db.existingHashes(file.movements.map((movement) => movement.dedupeHash)),
+      this.db.categoryTree(),
+      this.db.ledgerCategories().catch(() => ({})),
+    ]);
+    this.target.set(target);
+    this.ledger.set({ file, tree, existing, remembered });
+    this.step.set('libro');
+  }
+
+  /** El libro se ha guardado: se ve en la cuenta en la que se ha guardado. */
+  protected ledgerSaved(result: ImportBatchResult): void {
+    const target = this.target();
+    if (target) this.accounts.select(target.id);
+    this.result.set(result);
+    this.ledger.set(null);
+    this.step.set('guardado');
   }
 
   /** Las categorías propuestas (ADR-0018). Si fallan, se revisa igual, sin propuestas. */
@@ -242,6 +279,7 @@ export class ImportPage {
   /** Descarta la revisión (o el resultado) y vuelve a pedir un fichero. */
   protected reset(): void {
     this.statement.set(null);
+    this.ledger.set(null);
     this.target.set(null);
     this.draft.set([]);
     this.result.set(null);

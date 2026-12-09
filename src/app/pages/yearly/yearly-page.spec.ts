@@ -131,11 +131,10 @@ describe('YearlyPage', () => {
   it('enlaza los meses con datos a su resumen mensual', async () => {
     const element = await setup({ demo: true });
     const links = [...element.querySelectorAll<HTMLAnchorElement>('thead a')];
-    expect(links.map((a) => a.getAttribute('href'))).toEqual([
-      '/?mes=2026-07',
-      '/?mes=2026-08',
-      '/?mes=2026-09',
-    ]);
+    // La demo tiene todo 2026: cada mes enlaza a su resumen.
+    expect(links.map((a) => a.getAttribute('href'))).toEqual(
+      Array.from({ length: 12 }, (_, i) => `/?mes=2026-${String(i + 1).padStart(2, '0')}`),
+    );
   });
 
   it('con un año sin datos en ?anio= muestra el más reciente', async () => {

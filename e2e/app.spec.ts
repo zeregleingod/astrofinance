@@ -6,7 +6,7 @@ test('la app carga y muestra el título', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Tus finanzas, en tu equipo.');
 
   await enterFrom(page, 'Empezar sin datos');
-  await expect(page).toHaveTitle('Resumen · AstroFinance');
+  await expect(page).toHaveTitle('Resumen mensual · AstroFinance');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('AstroFinance');
 });
 
@@ -17,7 +17,7 @@ test('la barra lateral lista las secciones y marca la activa', async ({ page }) 
   if (await openMenu.isVisible()) {
     await openMenu.click();
   }
-  await expect(nav.getByRole('link', { name: 'Resumen', exact: true })).toHaveAttribute(
+  await expect(nav.getByRole('link', { name: 'Resumen mensual' })).toHaveAttribute(
     'aria-current',
     'page',
   );

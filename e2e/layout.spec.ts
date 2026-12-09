@@ -2,8 +2,10 @@ import { type Page } from '@playwright/test';
 import { expect, openDemo, test } from './fixtures';
 
 const pages = [
-  'Resumen',
+  'Métricas',
+  'Resumen mensual',
   'Resumen anual',
+  'Pagos fijos',
   'Movimientos',
   'Importar extracto',
   'Categorías',
@@ -12,16 +14,21 @@ const pages = [
   'Copia de seguridad',
 ];
 
+/** El título de las páginas cuyo nombre en el menú es más corto. */
+const TITLES: Readonly<Record<string, string>> = {
+  'Pagos fijos': 'Suscripciones y financiaciones',
+};
+
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(isMobile, 'Solo aplica a escritorio');
   await page.setViewportSize({ width: 1920, height: 1080 });
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
 });
 
 async function open(page: Page, name: string) {
   await page.getByRole('link', { name, exact: true }).click();
-  await expect(page).toHaveTitle(`${name} · AstroFinance`);
+  await expect(page).toHaveTitle(`${TITLES[name] ?? name} · AstroFinance`);
 }
 
 test('todas las páginas tienen la cabecera del mismo tamaño y en el mismo sitio', async ({
@@ -73,7 +80,7 @@ test('todas las tablas resaltan la fila bajo el cursor, como el resumen anual', 
 }) => {
   const tables = [
     // En el Resumen, cada movimiento de las tarjetas.
-    { name: 'Resumen', cell: 'main app-movement-list li' },
+    { name: 'Resumen mensual', cell: 'main app-movement-list li' },
     { name: 'Resumen anual', cell: 'main tbody tr td' },
     { name: 'Movimientos', cell: 'main tbody tr td' },
     { name: 'Categorías', cell: 'main tbody tr td' },

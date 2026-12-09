@@ -1,0 +1,138 @@
+@use '@angular/material' as mat;
+
+:host {
+  @include mat.form-field-density(-4);
+  @include mat.button-toggle-density(-2);
+
+  display: block;
+}
+
+.search {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--mat-sys-outline-variant);
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+
+  .query {
+    flex: 1 1 200px;
+  }
+}
+
+.results {
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+
+  li + li {
+    border-top: 1px solid var(--mat-sys-outline-variant);
+  }
+
+  label {
+    display: grid;
+    grid-template-columns: 20px 72px minmax(0, 1fr) auto;
+    gap: 10px;
+    align-items: center;
+    min-height: 48px;
+    padding: 6px 12px;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--mat-sys-surface-container);
+    }
+  }
+
+  input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--mat-sys-primary);
+  }
+
+  .taken label {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+.when {
+  display: flex;
+  flex-direction: column;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.concept {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font: var(--mat-sys-body-medium);
+
+  .text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  small {
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.amount {
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--mat-sys-on-surface-variant);
+
+  &.exact {
+    color: var(--mat-sys-on-surface);
+    font-weight: 600;
+  }
+}
+
+.none {
+  margin: 0;
+  padding: 12px;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+
+  .other,
+  .main {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+}
+
+@media (width < 600px) {
+  .results label {
+    grid-template-columns: 20px minmax(0, 1fr) auto;
+
+    .when {
+      grid-column: 2;
+      grid-row: 2;
+      flex-direction: row;
+      gap: 6px;
+    }
+  }
+}

@@ -105,7 +105,7 @@ test('cargar una copia sobre datos propios pide confirmación', async ({ page })
 
 test('un fichero que no es una copia se rechaza y no toca los datos', async ({ page }) => {
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await openBackup(page);
   await expect(page.getByRole('button', { name: 'Descargar copia' })).toBeDisabled();
   await expect(
@@ -118,6 +118,6 @@ test('un fichero que no es una copia se rechaza y no toca los datos', async ({ p
   );
 
   await openNav(page);
-  await page.getByRole('link', { name: 'Resumen', exact: true }).click();
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await page.getByRole('link', { name: 'Resumen mensual' }).click();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
 });

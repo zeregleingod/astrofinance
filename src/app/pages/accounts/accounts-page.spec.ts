@@ -44,6 +44,8 @@ describe('AccountsPage', () => {
           categorySource: 'ninguna',
           ruleId: null,
           dedupeHash: 'a'.repeat(64),
+          bookedDate: null,
+          refundOf: null,
         },
       ],
       duplicateCount: 0,

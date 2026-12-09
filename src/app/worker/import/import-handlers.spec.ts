@@ -11,7 +11,7 @@ import {
   sabadellSheet,
 } from '../../../testing/sabadell-sheet';
 import { createImportHandlers } from './import-handlers';
-import { readSheet } from './read-sheet';
+import { readSheet, readWorkbook } from './read-sheet';
 
 type BookType = 'biff8' | 'xlsx' | 'csv';
 
@@ -151,5 +151,87 @@ describe('readStatement', () => {
   it('usa un nombre genérico si no llega ninguno', async () => {
     const statement = await readStatement({ name: '  ', bytes: file('xlsx').buffer });
     expect(statement.fileName).toBe('extracto');
+  });
+});
+
+/** Libro de gastos con una hoja de resumen y una de mes que empieza en B1, como el real. */
+function ledgerBook(options: { summary?: boolean; rows?: unknown[][] } = {}) {
+  const book = utils.book_new();
+  if (options.summary !== false) {
+    utils.book_append_sheet(book, utils.aoa_to_sheet([['Resumen']]), '2026');
+  }
+  const rows = options.rows ?? [
+    ['ABRIL'],
+    ['INGRESSOS', null, null, null, null, 'VARIABLES'],
+    ['INGRÉS', 46122, 'Nómina', 1110.7, null, 'Hogar', 46127, 'Canaletas', -13.9],
+    [null, null, null, null, null, null, 'Data', 'Bombillas', -5.88],
+  ];
+  const month = utils.aoa_to_sheet([]);
+  utils.sheet_add_aoa(month, rows, { origin: 'B1' });
+  month['!ref'] = utils.encode_range({ s: { r: 0, c: 1 }, e: { r: rows.length - 1, c: 9 } });
+  utils.book_append_sheet(book, month, 'Abril');
+  return new Uint8Array(write(book, { bookType: 'biff8', type: 'array' }) as ArrayBuffer);
+}
+
+describe('readWorkbook', () => {
+  it('lee todas las hojas con su nombre, ancladas en A1', () => {
+    const sheets = readWorkbook(ledgerBook());
+    expect(sheets?.map((s) => s.name)).toEqual(['2026', 'Abril']);
+    expect(sheets?.[1]?.rows[1]?.slice(0, 2)).toEqual([null, 'INGRESSOS']);
+  });
+
+  it('un CSV no es un libro', () => {
+    expect(readWorkbook(new TextEncoder().encode('a;b\n1;2\n'))).toBeNull();
+  });
+
+  it('rechaza ficheros vacíos o corruptos', () => {
+    expect(code(() => readWorkbook(new Uint8Array()))).toBe('fichero-vacio');
+    expect(code(() => readWorkbook(Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 9, 9, 9, 9])))).toBe(
+      'fichero-ilegible',
+    );
+  });
+});
+
+describe('readImportFile', () => {
+  const { readImportFile } = createImportHandlers();
+
+  it('reconoce el libro de gastos y lo deja listo para revisar', async () => {
+    const result = await readImportFile({ name: 'gastos.xls', bytes: ledgerBook().buffer });
+    if (result.kind !== 'libro') throw new Error('esperaba un libro');
+    expect(result.ledger).toMatchObject({
+      year: 2026,
+      fileName: 'gastos.xls',
+      months: ['2026-04'],
+    });
+    expect(result.ledger.fileSha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(result.ledger.movements.map((m) => [m.block, m.opDate, m.amountCents])).toEqual([
+      ['INGRÉS', '2026-04-10', 111070],
+      ['Hogar', '2026-04-15', -1390],
+      ['Hogar', null, -588],
+    ]);
+  });
+
+  it('sin hoja de resumen toma el año del nombre del fichero, y si no hay, falla', async () => {
+    const book = ledgerBook({ summary: false });
+    const result = await readImportFile({ name: 'despesa_2025.xls', bytes: book.buffer });
+    expect(result.kind === 'libro' && result.ledger.year).toBe(2025);
+    expect(code(() => readImportFile({ name: 'gastos.xls', bytes: book.buffer }))).toBe(
+      'libro-sin-anio',
+    );
+  });
+
+  it('un libro sin movimientos no se importa', () => {
+    const empty = ledgerBook({
+      rows: [['ABRIL'], ['INGRESSOS', null, null, null, null, 'VARIABLES']],
+    });
+    expect(code(() => readImportFile({ name: 'gastos.xls', bytes: empty.buffer }))).toBe(
+      'sin-movimientos',
+    );
+  });
+
+  it('lo demás se lee como un extracto', async () => {
+    const result = await readImportFile({ name: 'enero.xls', bytes: file('biff8').buffer });
+    expect(result.kind).toBe('extracto');
+    expect(result.kind === 'extracto' && result.statement.profileId).toBe('sabadell');
   });
 });

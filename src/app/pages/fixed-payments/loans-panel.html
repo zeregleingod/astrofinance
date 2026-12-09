@@ -1,0 +1,267 @@
+<div class="toolbar">
+  <button mat-flat-button type="button" class="add-loan" (click)="add()">
+    <mat-icon fontIcon="add" aria-hidden="true" />
+    {{ form.add }}
+  </button>
+</div>
+
+@if (empty()) {
+  <div class="card empty">
+    <p>{{ texts.fixedPayments.emptyLoans }}</p>
+    <p class="hint">{{ texts.fixedPayments.emptyLoansHint }}</p>
+  </div>
+} @else {
+  @if (series().length) {
+    <section class="card chart-card" aria-labelledby="timeline-title">
+      <div class="chart-head">
+        <div>
+          <h3 id="timeline-title">{{ texts.fixedPayments.timelineTitle }}</h3>
+          <p class="subtitle">{{ subtitle() }}</p>
+        </div>
+        @if (shared()) {
+          <mat-button-toggle-group
+            class="view-toggle"
+            hideSingleSelectionIndicator
+            [attr.aria-label]="texts.fixedPayments.share"
+            [value]="share()"
+            (change)="share.set($event.value)"
+          >
+            <mat-button-toggle value="all">{{ texts.fixedPayments.shareAll }}</mat-button-toggle>
+            <mat-button-toggle value="mine">{{ texts.fixedPayments.shareMine }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        }
+      </div>
+      <ul class="legend">
+        @for (s of series(); track s.key) {
+          <li (mouseenter)="hover(s.key)" (mouseleave)="hover(null)">
+            <app-swatch [color]="s.color" />{{ s.name }}
+          </li>
+        }
+      </ul>
+      <app-bar-chart
+        mode="stacked"
+        [series]="series()"
+        [months]="months()"
+        [label]="chartLabel()"
+        [tooltip]="tooltip()"
+        [pending]="pending()"
+        [labels]="drops()"
+        [groups]="yearGroups()"
+        [highlight]="highlight()"
+      />
+      <p class="note">{{ texts.fixedPayments.timelineNote }}</p>
+      <app-chart-table [caption]="chartLabel()" [months]="tableMonths()" [rows]="tableRows()" />
+    </section>
+  }
+
+  @if (cards().length) {
+    <section aria-labelledby="loans-active-title">
+      <div class="group-title">
+        <h3 id="loans-active-title">{{ texts.fixedPayments.active }}</h3>
+        <span>{{ texts.fixedPayments.activeHint }}</span>
+      </div>
+      <div class="loans">
+        @for (card of cards(); track card.loan.row.id) {
+          <article
+            class="loan card"
+            [attr.aria-labelledby]="card.id"
+            (mouseenter)="hover(card.key)"
+            (mouseleave)="hover(null)"
+            (focusin)="hover(card.key)"
+            (focusout)="hover(null)"
+          >
+            <header>
+              <div>
+                <h4 [id]="card.id">
+                  <app-swatch [color]="card.color" />
+                  {{ card.loan.row.name }}
+                </h4>
+                @if (card.loan.row.lender) {
+                  <p class="lender">{{ card.loan.row.lender }}</p>
+                }
+              </div>
+              <div class="head-side">
+                <span class="kind">{{ card.kind }}</span>
+                <button
+                  mat-icon-button
+                  type="button"
+                  class="loan-menu"
+                  [matMenuTriggerFor]="loanMenu"
+                  [attr.aria-label]="menuLabel(card.loan.row.name)"
+                >
+                  <mat-icon fontIcon="more_vert" aria-hidden="true" />
+                </button>
+                <mat-menu #loanMenu="matMenu" xPosition="before">
+                  <button mat-menu-item type="button" (click)="edit(card.loan.row.id)">
+                    <mat-icon fontIcon="edit" aria-hidden="true" />
+                    {{ form.edit }}
+                  </button>
+                  <button
+                    mat-menu-item
+                    type="button"
+                    (click)="finish(card.loan.row.id, card.loan.row.name)"
+                  >
+                    <mat-icon fontIcon="event_available" aria-hidden="true" />
+                    {{ form.finish }}
+                  </button>
+                  <button
+                    mat-menu-item
+                    type="button"
+                    (click)="remove(card.loan.row.id, card.loan.row.name)"
+                  >
+                    <mat-icon fontIcon="delete" aria-hidden="true" />
+                    {{ form.delete }}
+                  </button>
+                </mat-menu>
+              </div>
+            </header>
+            <p class="quota">
+              {{ card.quota | cents }} <small>{{ texts.fixedPayments.perMonthShort }}</small>
+            </p>
+            @if (card.shared) {
+              <p class="shared">{{ card.shared }}</p>
+            }
+            @if (card.grid) {
+              <div
+                class="installments"
+                [class]="toneClass(card.color)"
+                role="img"
+                [attr.aria-label]="card.paidOf"
+              >
+                @for (i of card.schedule; track i.number) {
+                  <span [class]="i.status"></span>
+                }
+              </div>
+            } @else {
+              <svg
+                class="progress"
+                [class]="toneClass(card.color)"
+                role="img"
+                [attr.aria-label]="card.paidOf"
+              >
+                <rect class="track" width="100%" height="10" rx="5" />
+                <rect class="fill" [attr.width]="card.progress" height="10" rx="5" />
+              </svg>
+            }
+            <p class="progress-text" aria-hidden="true">
+              <span>{{ card.paidOf }}</span>
+              <span>{{ card.share }}</span>
+            </p>
+            <dl class="stats">
+              <div>
+                <dt>{{ texts.fixedPayments.paid }}</dt>
+                <dd>{{ card.loan.paidCents | cents }}</dd>
+              </div>
+              <div>
+                <dt>{{ texts.fixedPayments.pendingShort }}</dt>
+                <dd>
+                  {{ card.loan.pendingCents | cents }}
+                  <small>{{ card.pendingCount }}</small>
+                </dd>
+              </div>
+              <div>
+                <dt>{{ texts.fixedPayments.ends }}</dt>
+                <dd>
+                  {{ card.ends }}
+                  <small>{{ card.left }}</small>
+                </dd>
+              </div>
+            </dl>
+            @if (card.next) {
+              <p class="next" [class.soon]="card.soon">
+                {{ card.next }}
+                @if (card.soon) {
+                  <strong>({{ card.soon }})</strong>
+                }
+              </p>
+            }
+            <details>
+              <summary>{{ texts.fixedPayments.schedule }}</summary>
+              <div class="schedule" role="region" tabindex="0" [attr.aria-label]="card.caption">
+                <table>
+                  <caption class="visually-hidden">
+                    {{
+                      card.caption
+                    }}
+                  </caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">{{ texts.fixedPayments.number }}</th>
+                      <th scope="col">{{ texts.fixedPayments.date }}</th>
+                      <th scope="col">{{ texts.fixedPayments.amount }}</th>
+                      <th scope="col">{{ texts.fixedPayments.status }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (i of card.schedule; track i.number) {
+                      <tr [class.current]="i.status === 'next'">
+                        <td>{{ i.number }}</td>
+                        <td>{{ i.date }}</td>
+                        <td>{{ i.cents | cents }}</td>
+                        <td>
+                          @switch (i.status) {
+                            @case ('paid') {
+                              <span class="down">✓ {{ texts.fixedPayments.statusPaid }}</span>
+                            }
+                            @case ('next') {
+                              <strong>{{ texts.fixedPayments.statusNext }}</strong>
+                            }
+                            @default {
+                              {{ texts.fixedPayments.statusPending }}
+                            }
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </article>
+        }
+      </div>
+    </section>
+  }
+
+  @if (ended().length) {
+    <details class="ended">
+      <summary>{{ endedTitle() }}</summary>
+      <ul class="muted-list">
+        @for (e of ended(); track e.id) {
+          <li>
+            <span class="ended-name"
+              ><app-swatch [color]="e.color" />{{ e.name }} · {{ e.detail }}</span
+            >
+            <span class="ended-side">
+              {{ e.when }}
+              <button
+                mat-icon-button
+                type="button"
+                [matMenuTriggerFor]="endedMenu"
+                [attr.aria-label]="menuLabel(e.name)"
+              >
+                <mat-icon fontIcon="more_vert" aria-hidden="true" />
+              </button>
+              <mat-menu #endedMenu="matMenu" xPosition="before">
+                <button mat-menu-item type="button" (click)="edit(e.id)">
+                  <mat-icon fontIcon="edit" aria-hidden="true" />
+                  {{ form.edit }}
+                </button>
+                @if (e.cancelled) {
+                  <button mat-menu-item type="button" (click)="reactivate(e.id)">
+                    <mat-icon fontIcon="restart_alt" aria-hidden="true" />
+                    {{ form.reactivate }}
+                  </button>
+                }
+                <button mat-menu-item type="button" (click)="remove(e.id, e.name)">
+                  <mat-icon fontIcon="delete" aria-hidden="true" />
+                  {{ form.delete }}
+                </button>
+              </mat-menu>
+            </span>
+          </li>
+        }
+      </ul>
+    </details>
+  }
+}

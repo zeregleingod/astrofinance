@@ -1,0 +1,450 @@
+@if (error(); as message) {
+  <p class="panel error" role="alert">
+    <mat-icon fontIcon="error" aria-hidden="true" />
+    {{ message }}
+  </p>
+}
+
+<section class="panel" aria-labelledby="ledger-title">
+  <p class="step-label">
+    {{ step() === 'movimientos' ? texts.ledger.step2 : texts.ledger.step1 }}
+  </p>
+  <h3 id="ledger-title">{{ texts.ledger.title }} {{ ledger().year }}</h3>
+  <p class="hint">
+    {{ texts.imports.account }}: <strong>{{ account().name }}</strong> — {{ texts.ledger.sheets }}:
+    @if (firstMonth(); as first) {
+      {{ first | periodLabel }}
+      @if (lastMonth(); as last) {
+        @if (last !== first) {
+          – {{ last | periodLabel }}
+        }
+      }
+    }
+    — {{ texts.imports.file }}: {{ ledger().fileName }}
+  </p>
+
+  @if (ledger().mismatches.length > 0) {
+    <div class="hint warning" role="status">
+      <p>{{ texts.ledger.mismatches }}</p>
+      <ul class="mismatches">
+        @for (m of ledger().mismatches; track m.sheet + m.cell) {
+          <li>
+            {{ m.sheet }} {{ m.cell }} ({{ m.block }}): {{ texts.ledger.sheetSays }}
+            {{ m.sheetCents | cents }}, {{ texts.ledger.rowsSum }} {{ m.sumCents | cents }}
+          </li>
+        }
+      </ul>
+    </div>
+  }
+  @if (ledger().errors.length > 0) {
+    <p class="hint warning" role="status">
+      {{ texts.ledger.unreadable }}
+      @for (e of ledger().errors; track e.sheet + e.cell; let last = $last) {
+        {{ e.sheet }} {{ e.cell }}{{ last ? '.' : ',' }}
+      }
+    </p>
+  }
+</section>
+
+@switch (step()) {
+  @case ('creando') {
+    <div class="panel" role="status">
+      <p>{{ texts.ledger.creating }}</p>
+      <mat-progress-bar mode="indeterminate" [attr.aria-label]="texts.ledger.creating" />
+    </div>
+  }
+
+  @case ('categorias') {
+    <section class="panel mapping" aria-labelledby="blocks-title">
+      <h3 id="blocks-title">{{ texts.ledger.blocksTitle }}</h3>
+      <p class="hint intro">{{ texts.ledger.blocksIntro }}</p>
+
+      <dl class="mapping-counts" [attr.aria-label]="texts.ledger.blocksTitle">
+        <div class="existing">
+          <dt>{{ texts.ledger.matched }}</dt>
+          <dd>{{ counts().existing }}</dd>
+        </div>
+        <div class="created">
+          <dt>{{ texts.ledger.toCreateCount }}</dt>
+          <dd>{{ counts().created }}</dd>
+        </div>
+        <div>
+          <dt>{{ texts.ledger.unassigned }}</dt>
+          <dd>{{ counts().none }}</dd>
+        </div>
+      </dl>
+
+      @for (section of sections(); track section.section; let s = $index) {
+        <fieldset class="section-card">
+          <legend class="visually-hidden">{{ section.title }}</legend>
+          <header class="section-head">
+            <div class="section-name" aria-hidden="true">
+              <span>{{ section.title }}</span>
+              <span class="meta"
+                >{{ section.blocks.length }}
+                {{
+                  section.blocks.length === 1 ? texts.ledger.blockOne : texts.ledger.blocksShort
+                }}</span
+              >
+            </div>
+            @if (section.createsAny) {
+              <div class="create-in">
+                <label [for]="'section-' + s"
+                  >{{ texts.ledger.createIn
+                  }}<span class="visually-hidden"> ({{ section.title }})</span></label
+                >
+                <select
+                  #sectionTarget
+                  [id]="'section-' + s"
+                  [attr.aria-invalid]="section.missingGroup"
+                  [attr.aria-describedby]="section.missingGroup ? 'section-error-' + s : null"
+                  (change)="setSection(section.section, sectionTarget.value)"
+                >
+                  <option [value]="NONE" disabled [selected]="section.target === NONE">
+                    {{ texts.ledger.chooseGroup }}
+                  </option>
+                  @for (group of groups(); track group.id) {
+                    <option [value]="group.id" [selected]="section.target === '' + group.id">
+                      {{ group.name }}
+                    </option>
+                  }
+                </select>
+                @if (section.missingGroup) {
+                  <span class="name-error" [id]="'section-error-' + s">
+                    {{ texts.ledger.groupRequired }}
+                  </span>
+                }
+              </div>
+            }
+          </header>
+
+          <ul class="block-list">
+            @for (block of section.blocks; track block.key; let b = $index) {
+              <li [class]="'block-row ' + block.status">
+                <div class="block-name">
+                  <label [for]="'block-' + s + '-' + b">{{ block.block }}</label>
+                  <span class="meta">
+                    {{ block.count }} {{ texts.ledger.movementsShort }} ·
+                    {{ block.totalCents | cents }}
+                  </span>
+                </div>
+                <span [class]="'status ' + block.status">
+                  @switch (block.status) {
+                    @case ('existente') {
+                      <mat-icon fontIcon="link" aria-hidden="true" />
+                      {{ texts.ledger.statusExisting }}
+                    }
+                    @case ('nueva') {
+                      <mat-icon fontIcon="add" aria-hidden="true" />
+                      {{ texts.ledger.statusNew }}
+                    }
+                    @default {
+                      <mat-icon fontIcon="remove" aria-hidden="true" />
+                      {{ texts.ledger.statusNone }}
+                    }
+                  }
+                </span>
+                <div class="block-target">
+                  <select
+                    #blockTarget
+                    [id]="'block-' + s + '-' + b"
+                    [attr.aria-describedby]="block.createdIn ? 'created-in-' + s + '-' + b : null"
+                    (change)="setBlock(block.key, blockTarget.value)"
+                  >
+                    <option [value]="NEW" [selected]="block.target === NEW">
+                      {{ texts.ledger.createSub }} «{{ block.createName }}»
+                    </option>
+                    <option [value]="NONE" [selected]="block.target === NONE">
+                      {{ texts.imports.noCategory }}
+                    </option>
+                    @for (group of groups(); track group.id) {
+                      <optgroup [label]="group.name">
+                        @for (sub of group.subcategories; track sub.id) {
+                          <option [value]="sub.id" [selected]="block.target === '' + sub.id">
+                            {{ sub.name }}
+                          </option>
+                        }
+                      </optgroup>
+                    }
+                  </select>
+                  @if (block.status === 'nueva') {
+                    <div class="new-name">
+                      <label [for]="'name-' + s + '-' + b">{{ texts.ledger.newName }}</label>
+                      <input
+                        #name
+                        type="text"
+                        maxlength="80"
+                        autocomplete="off"
+                        [id]="'name-' + s + '-' + b"
+                        [value]="block.nameInput"
+                        [attr.aria-invalid]="block.nameError !== null"
+                        [attr.aria-describedby]="
+                          'created-in-' +
+                          s +
+                          '-' +
+                          b +
+                          (block.nameError ? ' name-error-' + s + '-' + b : '')
+                        "
+                        (input)="setName(block.key, name.value)"
+                      />
+                    </div>
+                    @if (block.nameError; as message) {
+                      <span class="name-error" [id]="'name-error-' + s + '-' + b">
+                        {{ message }}
+                      </span>
+                    }
+                  }
+                  @if (block.createdIn; as parent) {
+                    <span class="created-in" [id]="'created-in-' + s + '-' + b">
+                      {{ texts.ledger.createdIn }} {{ parent }}
+                    </span>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        </fieldset>
+      }
+    </section>
+
+    <footer class="actions mapping-actions">
+      <div class="hint" role="status">
+        @if (createCount() > 0) {
+          <p>
+            {{ texts.ledger.willCreate }} <strong>{{ ledgerLanguage() }}</strong> ({{
+              createCount()
+            }}). {{ texts.ledger.willCreateHint }}
+          </p>
+          <details>
+            <summary>{{ texts.ledger.showList }}</summary>
+            <ul class="create-list">
+              @for (item of createList(); track item.key) {
+                <li>
+                  {{ item.label }}
+                </li>
+              }
+            </ul>
+          </details>
+        } @else {
+          <p>{{ texts.ledger.nothingToCreate }}</p>
+        }
+        @if (missingGroups().length > 0) {
+          <p class="alert">{{ texts.ledger.fixGroups }}</p>
+        }
+        @if (nameErrors().size > 0) {
+          <p class="alert">{{ texts.ledger.fixNames }}</p>
+        }
+      </div>
+      <button mat-button type="button" (click)="cancelled.emit()">
+        {{ texts.imports.cancel }}
+      </button>
+      <button mat-flat-button type="button" [disabled]="blocked()" (click)="continue()">
+        <mat-icon
+          [fontIcon]="createCount() > 0 ? 'create_new_folder' : 'arrow_forward'"
+          aria-hidden="true"
+        />
+        @if (createCount() > 0) {
+          {{ texts.ledger.createAndContinue }} ({{ createCount() }})
+        } @else {
+          {{ texts.ledger.continue }}
+        }
+      </button>
+    </footer>
+  }
+
+  @case ('movimientos') {
+    <section class="panel">
+      <dl class="summary" [attr.aria-label]="texts.imports.summary">
+        <div>
+          <dt>{{ texts.imports.total }}</dt>
+          <dd>{{ summary().total }}</dd>
+        </div>
+        <div class="highlight">
+          <dt>{{ texts.imports.toSave }}</dt>
+          <dd>{{ summary().toSave }}</dd>
+        </div>
+        <div>
+          <dt>{{ texts.imports.duplicates }}</dt>
+          <dd>{{ summary().duplicates }}</dd>
+        </div>
+        <div>
+          <dt>{{ texts.imports.excluded }}</dt>
+          <dd>{{ summary().excluded }}</dd>
+        </div>
+        <div [class.alert]="summary().invalid > 0">
+          <dt>{{ texts.imports.invalid }}</dt>
+          <dd>{{ summary().invalid }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <div class="filters" role="group" [attr.aria-label]="texts.ledger.filters">
+      <label class="filter">
+        <span>{{ texts.ledger.month }}</span>
+        <select #monthFilter (change)="month.set(monthFilter.value)">
+          <option value="" [selected]="month() === ''">{{ texts.ledger.allMonths }}</option>
+          @for (period of ledger().months; track period) {
+            <option [value]="period" [selected]="month() === period">
+              {{ period | periodLabel }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="filter check">
+        <input
+          #reviewFilter
+          type="checkbox"
+          [checked]="onlyReview()"
+          (change)="onlyReview.set(reviewFilter.checked)"
+        />
+        <span>{{ texts.ledger.onlyReview }}</span>
+      </label>
+      <p class="hint" role="status">
+        {{ texts.ledger.shown }} {{ rows().length }} {{ texts.ledger.of }} {{ summary().total }}
+      </p>
+    </div>
+
+    <div class="table-wrap" role="region" [attr.aria-label]="texts.ledger.region" tabindex="0">
+      <table class="ledger-table">
+        <caption>
+          {{
+            texts.ledger.caption
+          }}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col" class="col-include">{{ texts.imports.include }}</th>
+            <th scope="col" class="col-sheet">{{ texts.ledger.sheet }}</th>
+            <th scope="col" class="col-ledger-date">{{ texts.imports.date }}</th>
+            <th scope="col" class="col-description">{{ texts.imports.description }}</th>
+            <th scope="col" class="col-category">{{ texts.imports.category }}</th>
+            <th scope="col" class="col-amount num">{{ texts.imports.amount }}</th>
+            <th scope="col" class="col-warnings">{{ texts.ledger.warnings }}</th>
+            <th scope="col" class="col-ledger-status">{{ texts.imports.status }}</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of rows(); track item.row.movement.dedupeHash) {
+            <tr [class.muted]="!item.row.included">
+              <td class="include" [attr.data-label]="texts.imports.include">
+                <input
+                  #include
+                  type="checkbox"
+                  [checked]="item.row.included"
+                  [disabled]="item.row.duplicate"
+                  [attr.aria-label]="texts.imports.include + ': ' + item.row.description"
+                  (change)="edit(item.position, { included: include.checked })"
+                />
+              </td>
+              <td class="sheet">{{ item.row.movement.period | periodLabel }}</td>
+              <td [attr.data-label]="texts.imports.date">
+                <input
+                  #date
+                  type="date"
+                  [value]="item.row.date"
+                  [disabled]="!item.row.included"
+                  [attr.aria-label]="texts.imports.date + ': ' + item.row.description"
+                  [attr.aria-invalid]="item.dateInvalid"
+                  [attr.aria-describedby]="item.dateInvalid ? 'ledger-help' : null"
+                  (change)="edit(item.position, { date: date.value })"
+                />
+                @if (item.row.included && item.suggestion; as suggested) {
+                  <button
+                    mat-button
+                    type="button"
+                    class="use-date"
+                    [attr.aria-label]="
+                      texts.ledger.useSuggestion +
+                      ' ' +
+                      (suggested | isoDate) +
+                      ': ' +
+                      item.row.description +
+                      '. ' +
+                      texts.ledger.suggestionHint
+                    "
+                    [title]="texts.ledger.suggestionHint"
+                    (click)="edit(item.position, { date: suggested })"
+                  >
+                    {{ texts.ledger.useSuggestion }} {{ suggested | isoDate }}
+                  </button>
+                }
+              </td>
+              <td>
+                <input
+                  #description
+                  type="text"
+                  maxlength="500"
+                  autocomplete="off"
+                  [value]="item.row.description"
+                  [disabled]="!item.row.included"
+                  [attr.aria-label]="
+                    texts.imports.description + ': ' + item.row.movement.description
+                  "
+                  [attr.aria-invalid]="item.descriptionInvalid"
+                  [attr.aria-describedby]="item.descriptionInvalid ? 'ledger-help' : null"
+                  (input)="edit(item.position, { description: description.value })"
+                />
+                @if (item.refundOf) {
+                  <span class="original">{{ texts.ledger.refundOf }} {{ item.refundOf }}</span>
+                }
+              </td>
+              <td [attr.data-label]="texts.imports.category">
+                <select
+                  #category
+                  [disabled]="!item.row.included"
+                  [attr.aria-label]="texts.imports.category + ': ' + item.row.description"
+                  (change)="setCategory(item.position, category.value)"
+                >
+                  <option value="" [selected]="item.row.categoryId === null">
+                    {{ texts.imports.noCategory }}
+                  </option>
+                  @for (option of categories(); track option.id) {
+                    <option [value]="option.id" [selected]="item.row.categoryId === option.id">
+                      {{ option.label }}
+                    </option>
+                  }
+                </select>
+              </td>
+              <td class="num amount" [attr.data-label]="texts.imports.amount">
+                {{ item.row.movement.amountCents | cents }}
+              </td>
+              <td class="warnings-cell" [attr.data-label]="texts.ledger.warnings">
+                <div class="warnings">
+                  @for (issue of item.issues; track issue) {
+                    <span class="issue">{{ issue }}</span>
+                  }
+                </div>
+              </td>
+              <td>
+                <span [class]="'badge ' + item.status">{{ item.statusLabel }}</span>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="8" class="hint">{{ texts.ledger.noRows }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <footer class="actions">
+      <p class="hint" role="status">
+        @if (summary().invalid > 0) {
+          <span id="ledger-help" class="alert">
+            {{ texts.ledger.fixBeforeSaving }} {{ texts.ledger.fieldHelp }}
+          </span>
+        } @else if (summary().toSave === 0) {
+          {{ texts.imports.nothingToSave }}
+        }
+      </p>
+      <button mat-button type="button" [disabled]="saving()" (click)="cancelled.emit()">
+        {{ texts.imports.cancel }}
+      </button>
+      <button mat-flat-button type="button" [disabled]="!canSave()" (click)="save()">
+        <mat-icon fontIcon="save" aria-hidden="true" />
+        {{ texts.imports.save }} ({{ summary().toSave }})
+      </button>
+    </footer>
+  }
+}

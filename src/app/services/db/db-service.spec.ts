@@ -2,6 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { inProcessDbWorker } from '../../../testing/in-process-db-worker';
 import { DB_WORKER_FACTORY, DbService, type DbWorker } from './db-service';
 
+/** Los meses de la demo: todo 2026. */
+const DEMO_PERIODS = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`);
+
 describe('DbService', () => {
   function setup(factory: () => DbWorker = inProcessDbWorker) {
     const created: DbWorker[] = [];
@@ -68,7 +71,7 @@ describe('DbService', () => {
 
     expect(db.status()).toBe('lista');
     expect(db.mode()).toBe('demo');
-    expect(await db.periods(1)).toEqual(['2026-07', '2026-08', '2026-09']);
+    expect(await db.periods(1)).toEqual([...DEMO_PERIODS]);
     expect((await db.monthReport('2026-09', 1)).period).toBe('2026-09');
     expect((await db.transactions('2026-09', 1)).length).toBeGreaterThan(0);
   });
@@ -145,7 +148,7 @@ describe('DbService', () => {
     expect(db.mode()).toBe('local');
     expect(db.hasUserData()).toBe(true);
     expect(db.dataVersion()).toBeGreaterThan(version);
-    expect(await db.periods(1)).toEqual(['2026-07', '2026-08', '2026-09']);
+    expect(await db.periods(1)).toEqual([...DEMO_PERIODS]);
   });
 
   it('cargar una copia saca de la demo', async () => {

@@ -1,0 +1,75 @@
+<div class="search" role="region" [attr.aria-label]="regionLabel()">
+  <div class="tools">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic" class="query">
+      <mat-label>{{ t.searchConcept }}</mat-label>
+      <input
+        #queryInput
+        matInput
+        type="search"
+        autocomplete="off"
+        [value]="query()"
+        (input)="setQuery(queryInput.value)"
+      />
+    </mat-form-field>
+    <mat-button-toggle-group
+      hideSingleSelectionIndicator
+      [attr.aria-label]="t.dates"
+      [value]="range()"
+      (change)="setRange($event.value)"
+    >
+      <mat-button-toggle [value]="7">{{ t.week }}</mat-button-toggle>
+      <mat-button-toggle [value]="31">{{ t.month }}</mat-button-toggle>
+      <mat-button-toggle [value]="0">{{ t.anyDate }}</mat-button-toggle>
+    </mat-button-toggle-group>
+    <mat-checkbox [checked]="onlyAmount()" (change)="setOnlyAmount($event.checked)">
+      {{ onlyLabel() }}
+    </mat-checkbox>
+  </div>
+
+  @if (items().length) {
+    <ul class="results" [attr.aria-label]="t.results" [attr.aria-busy]="loading()">
+      @for (item of items(); track item.candidate.id) {
+        <li [class.taken]="item.taken">
+          <label>
+            <input
+              type="radio"
+              [name]="radioName"
+              [value]="item.candidate.id"
+              [disabled]="item.taken !== null"
+              [checked]="picked() === item.candidate.id"
+              (change)="picked.set(item.candidate.id)"
+            />
+            <span class="when">
+              <span>{{ item.date }}</span>
+              <span class="diff">{{ item.diff }}</span>
+            </span>
+            <span class="concept">
+              <span class="text">{{ item.candidate.concept }}</span>
+              @if (item.taken; as taken) {
+                <small>{{ taken }}</small>
+              }
+            </span>
+            <span class="amount" [class.exact]="item.exact">
+              −{{ item.candidate.cents | cents }}
+            </span>
+          </label>
+        </li>
+      }
+    </ul>
+  } @else if (!loading()) {
+    <p class="none" role="status">{{ noResults() }}</p>
+  }
+
+  <div class="foot">
+    <div class="other">
+      <button mat-button type="button" (click)="offBook.emit()">{{ t.markOffBook }}</button>
+      <button mat-button type="button" (click)="pending.emit()">{{ t.leavePending }}</button>
+    </div>
+    <div class="main">
+      <button mat-button type="button" (click)="closed.emit()">{{ t.cancel }}</button>
+      <button mat-flat-button type="button" [disabled]="picked() === null" (click)="confirm()">
+        {{ t.link }}
+      </button>
+    </div>
+  </div>
+</div>

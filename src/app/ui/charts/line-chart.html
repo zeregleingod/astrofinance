@@ -1,0 +1,112 @@
+<!--
+  El gráfico es un grupo enfocable: con el foco, las flechas recorren los meses y el detalle de
+  cada uno se anuncia en la región viva. El SVG es solo dibujo.
+-->
+<div
+  class="frame"
+  role="group"
+  tabindex="0"
+  [attr.aria-label]="label()"
+  [attr.aria-describedby]="hintId"
+  (focus)="onFocus()"
+  (blur)="onBlur()"
+  (keydown)="onKeydown($event)"
+>
+  <svg
+    [attr.viewBox]="'0 0 ' + width() + ' ' + height"
+    [attr.width]="width()"
+    [attr.height]="height"
+    aria-hidden="true"
+    focusable="false"
+    (pointermove)="onPointerMove($event)"
+    (pointerleave)="onPointerLeave()"
+  >
+    @for (tick of ticks(); track tick.value) {
+      <line
+        class="grid"
+        [class.zero]="tick.zero"
+        [attr.x1]="gridLeft"
+        [attr.x2]="gridRight()"
+        [attr.y1]="tick.y"
+        [attr.y2]="tick.y"
+      />
+      <text class="tick" text-anchor="end" [attr.x]="gridLeft - 8" [attr.y]="tick.y + 4">
+        {{ tick.label }}
+      </text>
+    }
+    @for (month of xLabels(); track $index) {
+      <text class="tick" text-anchor="middle" [attr.x]="month.x" [attr.y]="height - 8">
+        {{ month.label }}
+      </text>
+    }
+
+    @if (fill(); as area) {
+      <path
+        [attr.d]="area.d"
+        [attr.fill]="colorAttr(area.color)"
+        [class]="'area ' + toneClass(area.color)"
+      />
+    }
+    @if (referenceLine(); as ref) {
+      <line
+        class="reference"
+        [attr.x1]="ref.x1"
+        [attr.x2]="ref.x2"
+        [attr.y1]="ref.y"
+        [attr.y2]="ref.y"
+      />
+    }
+    @if (activeX(); as x) {
+      <line class="cross" [attr.x1]="x" [attr.x2]="x" [attr.y1]="plotTop" [attr.y2]="plotBottom" />
+    }
+
+    @for (line of lines(); track line.key) {
+      <path
+        [attr.d]="line.d"
+        [attr.stroke]="colorAttr(line.color)"
+        [class]="'line ' + toneClass(line.color)"
+        [class.dimmed]="dimmed(line.key)"
+      />
+    }
+
+    @for (label of endLabels().lines; track label.key) {
+      <g class="end-label" [class.dimmed]="dimmed(label.key)">
+        @if (label.leader; as leader) {
+          <path class="leader" [attr.d]="leader" />
+        }
+        <text class="end-name" [attr.x]="label.x" [attr.y]="label.y - 2">{{ label.name }}</text>
+        <text class="tick" [attr.x]="label.x" [attr.y]="label.y + 12">{{ label.value }}</text>
+      </g>
+    }
+    @if (endLabels().reference; as ref) {
+      <text class="tick" [attr.x]="ref.x" [attr.y]="ref.y + 4">{{ ref.label }}</text>
+    }
+
+    @for (end of ends(); track end.key) {
+      <circle
+        [attr.cx]="end.x"
+        [attr.cy]="end.y"
+        r="4"
+        [attr.fill]="colorAttr(end.color)"
+        [class]="'dot ' + toneClass(end.color)"
+        [class.dimmed]="dimmed(end.key)"
+      />
+    }
+    @for (dot of activeDots(); track dot.key) {
+      <circle
+        [attr.cx]="dot.x"
+        [attr.cy]="dot.y"
+        r="5"
+        [attr.fill]="colorAttr(dot.color)"
+        [class]="'dot ' + toneClass(dot.color)"
+        [class.dimmed]="dimmed(dot.key)"
+      />
+    }
+  </svg>
+
+  @if (tip(); as tip) {
+    <app-chart-tooltip #tooltipBox [tip]="tip" [class.left]="tipOnLeft()" />
+  }
+</div>
+<p class="visually-hidden" [id]="hintId">{{ texts.charts.keyboardHint }}</p>
+<p class="visually-hidden" aria-live="polite">{{ announcement() }}</p>

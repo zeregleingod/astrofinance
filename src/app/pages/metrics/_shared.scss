@@ -1,0 +1,151 @@
+// Piezas comunes de Métricas (ADR-0038): las tarjetas, las cabeceras de los gráficos, el selector
+// del tipo de gráfico y las leyendas. Las usan la página y el bloque de gasto por categorías.
+@mixin base {
+  .card {
+    background: var(--mat-sys-surface-container-lowest);
+    border-radius: 16px;
+    padding: 16px;
+  }
+
+  h4 {
+    margin: 0;
+    font: var(--mat-sys-title-medium);
+    font-weight: 600;
+  }
+
+  .subtitle {
+    margin: 2px 0 12px;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-small);
+  }
+
+  // Tarjetas de los totales y de las categorías.
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 16px;
+
+    @media (width < 840px) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    &.categories {
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    }
+  }
+
+  .chart-card {
+    padding: 20px 20px 16px;
+    margin-bottom: 16px;
+
+    h3 {
+      font: var(--mat-sys-title-medium);
+      font-weight: 600;
+    }
+  }
+
+  .chart-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .legend,
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin: 4px 0 8px;
+    padding: 0;
+    list-style: none;
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-small);
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+  }
+
+  // Selector del tipo de gráfico (ADR-0039). En pantallas estrechas solo lleva nombre el elegido.
+  .tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .view-toggle,
+  .scale-toggle {
+    --mat-button-toggle-height: 36px;
+    font: var(--mat-sys-label-large);
+
+    mat-icon {
+      width: 18px;
+      height: 18px;
+      margin-right: 6px;
+      font-size: 18px;
+      vertical-align: -4px;
+    }
+  }
+
+  @media (width < 600px) {
+    .chart-head > .view-toggle,
+    .tools,
+    .tools .view-toggle {
+      width: 100%;
+    }
+
+    .view-toggle {
+      mat-button-toggle {
+        flex: 1;
+      }
+
+      mat-button-toggle:not(.mat-button-toggle-checked) {
+        .toggle-text {
+          display: none;
+        }
+
+        mat-icon {
+          margin-right: 0;
+        }
+      }
+
+      .mat-button-toggle-checked {
+        flex: 3;
+      }
+    }
+  }
+
+  .chart {
+    animation: chart-in 180ms ease-out;
+  }
+
+  @keyframes chart-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .chart {
+      animation: none;
+    }
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}

@@ -1,0 +1,219 @@
+<div class="kpis categories">
+  @for (category of items(); track category.id) {
+    <button
+      type="button"
+      class="card category-tile"
+      [attr.aria-pressed]="isShown(category)"
+      (click)="toggle(category)"
+      (mouseenter)="hover(category)"
+      (mouseleave)="hover(null)"
+      (focus)="hover(category)"
+      (blur)="hover(null)"
+    >
+      <mat-icon
+        class="check"
+        [fontIcon]="isShown(category) ? 'check_circle' : 'radio_button_unchecked'"
+        aria-hidden="true"
+      />
+      <app-metric-tile
+        [label]="category.name"
+        [metric]="category"
+        [color]="category.color"
+        [sparkColor]="category.color"
+        [upIsGood]="false"
+        [previousMonth]="previousMonth()"
+      />
+    </button>
+  }
+</div>
+
+<div class="card chart-card">
+  <div class="chart-head">
+    <div>
+      <h4>{{ title() }}</h4>
+      @if (subtitle(); as subtitle) {
+        <p class="subtitle">{{ subtitle }}</p>
+      }
+    </div>
+    <div class="tools">
+      <mat-button-toggle-group
+        class="view-toggle"
+        hideSingleSelectionIndicator
+        [attr.aria-label]="texts.metrics.chartType + ': ' + labels().chart"
+        [value]="view()"
+        (change)="viewChange.emit($event.value)"
+      >
+        <mat-button-toggle value="lines" [aria-label]="texts.metrics.viewLines">
+          <mat-icon fontIcon="show_chart" aria-hidden="true" />
+          <span class="toggle-text">{{ texts.metrics.viewLines }}</span>
+        </mat-button-toggle>
+        <mat-button-toggle value="stacked" [aria-label]="texts.metrics.viewStacked">
+          <mat-icon fontIcon="stacked_bar_chart" aria-hidden="true" />
+          <span class="toggle-text">{{ texts.metrics.viewStacked }}</span>
+        </mat-button-toggle>
+        <mat-button-toggle value="heatmap" [aria-label]="texts.metrics.viewHeatmap">
+          <mat-icon fontIcon="grid_view" aria-hidden="true" />
+          <span class="toggle-text">{{ texts.metrics.viewHeatmap }}</span>
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+      <button mat-stroked-button type="button" class="add-category" [matMenuTriggerFor]="addMenu">
+        <mat-icon fontIcon="add" aria-hidden="true" />
+        {{ labels().add }}
+      </button>
+    </div>
+    <mat-menu #addMenu="matMenu" xPosition="before">
+      @for (category of notShown(); track category.id) {
+        <button mat-menu-item type="button" (click)="add(category)">
+          <span class="menu-item">
+            <app-swatch [color]="category.color" />
+            {{ category.name }}
+          </span>
+        </button>
+      } @empty {
+        <p class="menu-note">{{ texts.metrics.allShown }}</p>
+      }
+      @if (notShown().length > 0) {
+        <button mat-menu-item type="button" (click)="showAll()">
+          {{ texts.metrics.addAll }}
+        </button>
+      }
+      @if (shown().length > 0) {
+        <button mat-menu-item type="button" (click)="hideAll()">
+          {{ texts.metrics.removeAll }}
+        </button>
+      }
+    </mat-menu>
+  </div>
+
+  <ul class="pills" [attr.aria-label]="labels().inChart">
+    @for (category of shown(); track category.id; let i = $index) {
+      <li
+        class="pill"
+        (mouseenter)="hover(category)"
+        (mouseleave)="hover(null)"
+        (focusin)="hover(category)"
+        (focusout)="hover(null)"
+      >
+        <app-swatch [shape]="view() === 'lines' ? 'line' : 'square'" [color]="category.color" />
+        {{ category.name }}
+        <button
+          type="button"
+          [attr.aria-label]="texts.metrics.remove + ' ' + category.name"
+          (click)="remove(category, i)"
+        >
+          <mat-icon fontIcon="close" aria-hidden="true" />
+        </button>
+      </li>
+    }
+    @if (view() === 'lines' && reference()) {
+      <li class="pill reference">
+        <app-swatch shape="thin" color="outline" />{{ texts.metrics.average }}
+      </li>
+    }
+  </ul>
+
+  @if (shown().length > 0) {
+    @switch (view()) {
+      @case ('stacked') {
+        <div class="stacked">
+          <div>
+            <app-bar-chart
+              class="chart"
+              mode="stacked"
+              [series]="series()"
+              [months]="months"
+              [label]="title() + ' ' + year()"
+              [tooltip]="tooltip()"
+              [pickable]="true"
+              [selected]="stackedMonth()"
+              [highlight]="highlight()"
+              (pick)="stackedMonth.set($event)"
+            />
+            <p class="subtitle hint">{{ texts.metrics.stackedHint }}</p>
+          </div>
+          @if (breakdown(); as b) {
+            <aside class="breakdown">
+              <h5>{{ b.title }}</h5>
+              <p class="subtitle">{{ b.label }}</p>
+              <p class="breakdown-total">{{ b.total | cents }}</p>
+              <ul>
+                @for (item of b.items; track item.id) {
+                  <li>
+                    <span class="breakdown-name">
+                      <app-swatch [color]="item.color" />
+                      <span>{{ item.name }}</span>
+                    </span>
+                    <span class="breakdown-value">
+                      {{ item.value | cents }}
+                      @if (item.delta; as d) {
+                        <small
+                          ><span aria-hidden="true">{{ d.arrow }}</span
+                          ><span class="visually-hidden">{{ d.word }}</span>
+                          {{ d.amount | cents }}</small
+                        >
+                      }
+                    </span>
+                    <svg class="breakdown-bar" aria-hidden="true" focusable="false">
+                      <rect class="track" width="100%" height="6" rx="3" />
+                      <rect
+                        [attr.width]="item.bar"
+                        height="6"
+                        rx="3"
+                        [attr.fill]="colorAttr(item.color)"
+                        [class]="toneClass(item.color)"
+                      />
+                    </svg>
+                  </li>
+                }
+              </ul>
+            </aside>
+          }
+        </div>
+      }
+      @case ('heatmap') {
+        <div class="heat-tools">
+          <mat-button-toggle-group
+            class="scale-toggle"
+            hideSingleSelectionIndicator
+            [attr.aria-label]="texts.metrics.heatScale"
+            [value]="heatScale()"
+            (change)="heatScaleChange.emit($event.value)"
+          >
+            <mat-button-toggle value="row">{{ texts.metrics.heatScaleRow }}</mat-button-toggle>
+            <mat-button-toggle value="all">{{ texts.metrics.heatScaleAll }}</mat-button-toggle>
+          </mat-button-toggle-group>
+          <p class="ramp-legend" aria-hidden="true">
+            {{ texts.metrics.heatLess }}<span class="ramp"></span>{{ texts.metrics.heatMore }}
+          </p>
+        </div>
+        <app-heat-map
+          class="chart"
+          [series]="series()"
+          [months]="months"
+          [label]="title() + ' ' + year()"
+          [scale]="heatScale()"
+          [highlight]="highlight()"
+          [tooltip]="heatTooltip()"
+        />
+      }
+      @default {
+        <app-line-chart
+          class="chart"
+          [series]="series()"
+          [months]="months"
+          [label]="title() + ' ' + year()"
+          [reference]="reference()"
+          [area]="true"
+          [highlight]="highlight()"
+          [tooltip]="tooltip()"
+        />
+      }
+    }
+    <app-chart-table [caption]="title() + ' ' + year()" [months]="months" [rows]="table()" />
+  } @else {
+    <div class="chart-empty">
+      <p>{{ labels().chartEmpty }}</p>
+      <p>{{ labels().chartEmptyHint }}</p>
+    </div>
+  }
+</div>

@@ -1,0 +1,71 @@
+<header class="page-header">
+  <h2>{{ texts.fixedPayments.title }}</h2>
+</header>
+
+@if (db.ready() && accounts.account()) {
+  @if (fixed(); as fixed) {
+    @if (loans(); as loans) {
+      <section class="kpis" [attr.aria-label]="texts.fixedPayments.summary">
+        @for (kpi of kpis(); track kpi.key) {
+          <div class="kpi">
+            <p class="label">{{ kpi.label }}</p>
+            <p class="value">{{ kpi.value }}</p>
+            @if (kpi.detail) {
+              <p class="detail">{{ kpi.detail }}</p>
+            }
+          </div>
+        }
+      </section>
+
+      <nav
+        mat-tab-nav-bar
+        class="tabs"
+        mat-stretch-tabs="false"
+        mat-align-tabs="start"
+        [tabPanel]="panel"
+        [attr.aria-label]="texts.fixedPayments.tabs"
+      >
+        <a
+          mat-tab-link
+          routerLink="."
+          [queryParams]="{ pestana: null }"
+          queryParamsHandling="merge"
+          [replaceUrl]="true"
+          [active]="tab() === 0"
+        >
+          {{ texts.fixedPayments.tabSubscriptions }}
+          <span class="count">{{ subscriptionsLabel() }}</span>
+        </a>
+        <a
+          mat-tab-link
+          routerLink="."
+          [queryParams]="{ pestana: loansTab }"
+          queryParamsHandling="merge"
+          [replaceUrl]="true"
+          [active]="tab() === 1"
+        >
+          {{ texts.fixedPayments.tabLoans }}
+          <span class="count">{{ loansLabel() }}</span>
+        </a>
+      </nav>
+      <mat-tab-nav-panel #panel class="panel">
+        @if (tab() === 0) {
+          <app-subscriptions-panel [groups]="fixed" [today]="today()" />
+        } @else {
+          <app-loans-panel
+            [groups]="loans"
+            [today]="today()"
+            [accountId]="accounts.account()?.id ?? 0"
+          />
+        }
+      </mat-tab-nav-panel>
+    }
+  }
+} @else {
+  <app-empty-state
+    [status]="db.status()"
+    page="year"
+    [noAccount]="accounts.loaded() && accounts.account() === null"
+    [account]="accounts.account()"
+  />
+}

@@ -1,0 +1,503 @@
+// Revisión del libro de gastos (ADR-0037). Parte de los estilos de la página de importar.
+
+.mismatches {
+  margin: 4px 0 0;
+  padding-left: 20px;
+}
+
+.warning p {
+  margin: 0;
+}
+
+// «Paso 1 de 2 · Categorías», encima del título.
+.step-label {
+  margin: 0 0 4px;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-primary);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+// Paso 1: cada sección del libro es una tarjeta con sus bloques; cada bloque, una fila con su
+// estado y el selector de categoría a un ancho cómodo, sin huecos de tabla a todo el ancho.
+.mapping {
+  .intro {
+    max-width: 72ch;
+  }
+}
+
+.mapping-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 16px 0 24px;
+
+  div {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    padding: 8px 14px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 12px;
+    background: var(--mat-sys-surface-container-high);
+  }
+
+  dd {
+    order: -1;
+    margin: 0;
+    font: var(--mat-sys-title-large);
+    font-variant-numeric: tabular-nums;
+  }
+
+  dt {
+    font: var(--mat-sys-label-large);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  .existing {
+    border-color: transparent;
+    background: var(--mat-sys-primary-container);
+
+    dt,
+    dd {
+      color: var(--mat-sys-on-primary-container);
+    }
+  }
+
+  .created {
+    border-color: transparent;
+    background: var(--mat-sys-tertiary-container);
+
+    dt,
+    dd {
+      color: var(--mat-sys-on-tertiary-container);
+    }
+  }
+}
+
+.section-card {
+  min-width: 0;
+  max-width: 960px;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-high);
+}
+
+.section-name {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: var(--mat-sys-title-medium);
+  font-weight: 600;
+}
+
+.meta {
+  font: var(--mat-sys-body-small);
+  font-weight: 400;
+  color: var(--mat-sys-on-surface-variant);
+  font-variant-numeric: tabular-nums;
+}
+
+.create-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+
+  select {
+    width: 260px;
+
+    // Sin principal elegida: borde de error, además del texto debajo.
+    &[aria-invalid='true'] {
+      border-width: 2px;
+      border-color: var(--mat-sys-error);
+    }
+  }
+
+  .name-error {
+    flex-basis: 100%;
+    text-align: end;
+  }
+}
+
+.block-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.block-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 320px;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 20px;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+
+  &:first-child {
+    border-top: none;
+  }
+
+  &:hover {
+    background: var(--af-row-hover);
+  }
+}
+
+.block-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font: var(--mat-sys-body-large);
+    font-weight: 500;
+  }
+}
+
+// Estado del bloque: icono y texto, no solo color.
+.status {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 4px;
+  padding: 2px 10px 2px 6px;
+  border-radius: 999px;
+  font: var(--mat-sys-label-medium);
+  background: var(--mat-sys-surface-container-high);
+  color: var(--mat-sys-on-surface-variant);
+
+  mat-icon {
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+  }
+
+  &.existente {
+    background: var(--mat-sys-primary-container);
+    color: var(--mat-sys-on-primary-container);
+  }
+
+  &.nueva {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
+  }
+}
+
+.block-target {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  select {
+    min-height: 40px;
+  }
+}
+
+.created-in {
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+// Nombre de lo que se crea: el del libro, editable.
+.new-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+
+  label {
+    flex: none;
+    font: var(--mat-sys-label-medium);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  input {
+    box-sizing: border-box;
+    flex: 1;
+    min-width: 0;
+    min-height: 36px;
+    padding: 6px 8px;
+    border: 1px solid var(--mat-sys-outline);
+    border-radius: 8px;
+    background: var(--mat-sys-surface-container-lowest);
+    color: var(--mat-sys-on-surface);
+    font: var(--mat-sys-body-medium);
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 1px;
+    }
+
+    // El error no depende solo del color: lleva su texto debajo.
+    &[aria-invalid='true'] {
+      border-width: 2px;
+      border-color: var(--mat-sys-error);
+    }
+  }
+}
+
+.name-error {
+  font: var(--mat-sys-body-small);
+  font-weight: 500;
+  color: var(--mat-sys-error);
+}
+
+.mapping-actions {
+  max-width: 1000px;
+
+  .hint p {
+    margin: 0;
+  }
+
+  details {
+    margin-top: 6px;
+  }
+
+  summary {
+    width: fit-content;
+    min-height: 32px;
+    cursor: pointer;
+    color: var(--mat-sys-primary);
+    font: var(--mat-sys-label-large);
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+      border-radius: 4px;
+    }
+  }
+}
+
+.create-list {
+  columns: 2 240px;
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  max-width: var(--af-table-width);
+  margin: 0 0 12px;
+
+  .hint {
+    margin: 0 0 0 auto;
+  }
+}
+
+.filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font: var(--mat-sys-title-small);
+
+  select {
+    width: auto;
+    min-width: 180px;
+  }
+
+  &.check input {
+    margin: 0;
+  }
+}
+
+.ledger-table {
+  min-width: 1180px;
+}
+
+.col-sheet {
+  width: 104px;
+}
+
+.col-ledger-date {
+  width: 168px;
+}
+
+.col-ledger-status {
+  width: 120px;
+}
+
+// Los avisos caben en dos chips por línea; el concepto se queda con el resto.
+.col-warnings {
+  width: 200px;
+}
+
+.sheet {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+input[type='date'] {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container-lowest);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  font-variant-numeric: tabular-nums;
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    border-color: var(--mat-sys-outline-variant);
+    background: transparent;
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  &[aria-invalid='true'] {
+    border-color: var(--mat-sys-error);
+    border-width: 2px;
+  }
+}
+
+// «Usar 17/08/2026»: la fecha habitual de ese movimiento, a un clic.
+.use-date {
+  --mat-button-text-container-height: 32px;
+
+  margin-top: 4px;
+  padding-inline: 8px;
+  font: var(--mat-sys-label-medium);
+}
+
+.amount {
+  white-space: nowrap;
+}
+
+.warnings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.issue {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--mat-sys-tertiary-container);
+  color: var(--mat-sys-on-tertiary-container);
+  font: var(--mat-sys-label-small);
+  white-space: nowrap;
+}
+
+@media (width < 840px) {
+  .filters .hint {
+    margin: 0;
+    flex-basis: 100%;
+  }
+
+  .section-head {
+    padding: 12px 16px;
+  }
+
+  .create-in {
+    flex-wrap: wrap;
+    width: 100%;
+
+    select {
+      flex: 1;
+      width: auto;
+    }
+  }
+
+  .block-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      'name status'
+      'target target';
+    padding: 12px 16px;
+
+    .block-name {
+      grid-area: name;
+    }
+
+    .status {
+      grid-area: status;
+    }
+
+    .block-target {
+      grid-area: target;
+    }
+  }
+
+  .ledger-table tbody tr {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'include sheet status'
+      'date date date'
+      'description description description'
+      'category category amount'
+      'warnings warnings warnings';
+
+    > :nth-child(1) {
+      grid-area: include;
+    }
+
+    > :nth-child(2) {
+      grid-area: sheet;
+    }
+
+    > :nth-child(3) {
+      grid-area: date;
+    }
+
+    > :nth-child(4) {
+      grid-area: description;
+    }
+
+    > :nth-child(5) {
+      grid-area: category;
+    }
+
+    > :nth-child(6) {
+      grid-area: amount;
+    }
+
+    > :nth-child(7) {
+      grid-area: warnings;
+    }
+
+    > :nth-child(8) {
+      grid-area: status;
+      justify-self: end;
+    }
+  }
+
+  .warnings-cell:not(:has(.issue)) {
+    display: none;
+  }
+}

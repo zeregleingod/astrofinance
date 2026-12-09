@@ -1,0 +1,397 @@
+@use '@angular/material' as mat;
+
+// Alta de una financiación (ADR-0041). Campos compactos, como el diálogo de un movimiento.
+:host {
+  @include mat.form-field-density(-4);
+  @include mat.button-toggle-density(-2);
+
+  display: block;
+}
+
+h2:focus {
+  outline: none;
+}
+
+mat-form-field {
+  width: 100%;
+}
+
+.stepper {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: -8px 24px 8px;
+  padding: 0;
+  list-style: none;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+
+  li {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .n {
+    display: inline-grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .on {
+    color: var(--mat-sys-on-surface);
+    font-weight: 500;
+
+    .n {
+      border-color: var(--mat-sys-primary);
+      background: var(--mat-sys-primary);
+      color: var(--mat-sys-on-primary);
+    }
+  }
+
+  .done .n {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--af-positive) 16%, var(--mat-sys-surface));
+    color: var(--af-positive);
+  }
+
+  .sep {
+    width: 28px;
+    height: 1px;
+    background: var(--mat-sys-outline-variant);
+  }
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+  padding-top: 4px;
+
+  > div {
+    min-width: 0;
+  }
+
+  .full {
+    grid-column: 1 / -1;
+  }
+}
+
+.kind {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+
+  .label {
+    font: var(--mat-sys-label-large);
+  }
+
+  mat-button-toggle-group {
+    flex-wrap: wrap;
+    width: fit-content;
+    max-width: 100%;
+  }
+}
+
+// Los mensajes van justo debajo de su campo.
+.alert,
+.hint {
+  margin: 4px 0 0;
+  font: var(--mat-sys-body-small);
+}
+
+.alert {
+  color: var(--mat-sys-error);
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.preview {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--mat-sys-surface-container);
+
+  p {
+    margin: 0;
+  }
+
+  .line {
+    font: var(--mat-sys-body-large);
+
+    strong {
+      font-weight: 600;
+    }
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    font: var(--mat-sys-body-medium);
+    color: var(--mat-sys-on-surface-variant);
+
+    b {
+      color: var(--mat-sys-on-surface);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .hint {
+    margin: 0;
+  }
+}
+
+// Una casilla por cuota: las vencidas, llenas.
+.dots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+
+  span {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--mat-sys-primary) 22%, transparent);
+
+    &.past {
+      background: var(--mat-sys-primary);
+    }
+  }
+}
+
+.dots-legend {
+  display: flex;
+  gap: 16px;
+  font: var(--mat-sys-body-small);
+  color: var(--mat-sys-on-surface-variant);
+
+  > span {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .key {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--mat-sys-primary) 22%, transparent);
+
+    &.past {
+      background: var(--mat-sys-primary);
+    }
+  }
+}
+
+.more {
+  margin-top: 16px;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 12px;
+
+  summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    align-items: center;
+    min-height: 48px;
+    padding: 8px 14px;
+    cursor: pointer;
+    list-style: none;
+    font: var(--mat-sys-title-small);
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    small {
+      flex: 1;
+      font: var(--mat-sys-body-small);
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+      outline-offset: 2px;
+      border-radius: 12px;
+    }
+  }
+
+  &[open] summary mat-icon {
+    transform: rotate(180deg);
+  }
+
+  .grid {
+    padding: 4px 14px 14px;
+  }
+}
+
+.interest {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--mat-sys-surface-container);
+  font: var(--mat-sys-body-medium);
+}
+
+// Paso 2
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--mat-sys-surface-container);
+  font: var(--mat-sys-body-medium);
+
+  b {
+    font-weight: 600;
+  }
+
+  .ok {
+    color: var(--af-positive);
+  }
+
+  .maybe {
+    color: var(--mat-sys-on-surface);
+  }
+}
+
+.searched {
+  margin: 0 0 10px;
+}
+
+.rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  > li {
+    padding: 10px 12px;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 12px;
+  }
+
+  .state-found,
+  .state-chosen,
+  .state-offBook {
+    border-color: transparent;
+    background: color-mix(in srgb, var(--af-positive) 10%, var(--mat-sys-surface));
+  }
+
+  .state-maybe {
+    border-color: transparent;
+    background: var(--af-notice);
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.when {
+  display: flex;
+  flex-direction: column;
+
+  b {
+    font-weight: 600;
+  }
+
+  span {
+    font: var(--mat-sys-body-small);
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.what {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+
+  .status {
+    font: var(--mat-sys-label-medium);
+    font-weight: 600;
+  }
+
+  .movement {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--mat-sys-body-medium);
+  }
+
+  .hint {
+    margin: 0;
+  }
+}
+
+.state-found .status,
+.state-chosen .status,
+.state-offBook .status {
+  color: var(--af-positive);
+}
+
+.state-maybe .status {
+  color: var(--mat-sys-on-surface);
+}
+
+.state-missing .status,
+.state-pending .status {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.loading {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font: var(--mat-sys-body-medium);
+}
+
+mat-dialog-actions {
+  .spacer {
+    flex: 1;
+  }
+}
+
+@media (width < 600px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+
+  .stepper {
+    margin-inline: 16px;
+  }
+
+  .row {
+    grid-template-columns: 72px minmax(0, 1fr);
+
+    .actions {
+      grid-column: 1 / -1;
+      justify-content: flex-start;
+    }
+  }
+}

@@ -11,6 +11,17 @@ import type {
   ImportBatchInput,
   ImportBatchResult,
 } from '@domain/imports/import-batch';
+import type { FixedPaymentRow, SuggestionAnswer } from '@domain/recurring/fixed-payments';
+import type { InstallmentMatch, PaymentCandidate } from '@domain/recurring/installment-match';
+import type {
+  CandidateSearch,
+  LoanDetail,
+  LoanSave,
+  LoanSaveResult,
+  MatchRequest,
+  Person,
+} from '@domain/recurring/loan-draft';
+import type { LoanRow, LoanStatus } from '@domain/recurring/loans';
 import type { MonthReport } from '@domain/reports/month-report';
 import type { SummaryTotal } from '@domain/reports/summary-origin';
 import type { TransactionRow } from '@domain/reports/transaction-row';
@@ -71,6 +82,26 @@ export interface DbApi {
     params: { period: string; accountId: number };
     result: readonly TransactionRow[];
   };
+  /** Las suscripciones y recibos de la cuenta con sus cobros, sin los descartados (ADR-0040). */
+  fixedPayments: { params: { accountId: number }; result: readonly FixedPaymentRow[] };
+  /** Las financiaciones de la cuenta con las cuotas guardadas de su cuadro (ADR-0040). */
+  loans: { params: { accountId: number }; result: readonly LoanRow[] };
+  /** Añade a los pagos fijos una serie sugerida, o la descarta. */
+  resolveSuggestion: { params: SuggestionAnswer; result: undefined };
+  /** Las personas con las que se puede compartir una financiación. */
+  people: { params: undefined; result: readonly Person[] };
+  /** Una financiación tal como se edita, con el movimiento de cada cuota guardada (ADR-0041). */
+  loanDetail: { params: { id: number }; result: LoanDetail };
+  /** Da de alta o guarda una financiación y lo decidido de sus cuotas vencidas (ADR-0041). */
+  saveLoan: { params: LoanSave; result: LoanSaveResult };
+  /** Termina antes una financiación (`cancelado`) o la vuelve a activar. */
+  setLoanStatus: { params: { id: number; status: LoanStatus }; result: undefined };
+  /** Borra una financiación; sus movimientos se quedan. */
+  deleteLoan: { params: { id: number }; result: undefined };
+  /** Los cargos de la cuenta que pueden pagar una cuota (búsqueda a mano). */
+  paymentCandidates: { params: CandidateSearch; result: readonly PaymentCandidate[] };
+  /** El movimiento que parece pagar cada cuota vencida. */
+  proposeInstallmentLinks: { params: MatchRequest; result: readonly InstallmentMatch[] };
   /** Todos los movimientos de la cuenta, del más reciente al más antiguo. */
   allTransactions: { params: { accountId: number }; result: readonly TransactionRow[] };
   /** Los movimientos que forman un total del resumen del mes (ids, de menor a mayor). */
@@ -140,4 +171,11 @@ export interface DbApi {
   };
   /** Guarda un lote revisado en la cuenta que indica, entero o nada. */
   commitImport: { params: ImportBatchInput; result: ImportBatchResult };
+  /** La categoría que se eligió para cada bloque del libro de gastos (ADR-0037). */
+  ledgerCategories: { params: undefined; result: Readonly<Record<string, number>> };
+  /** Recuerda la categoría de los bloques indicados; `null` olvida la de un bloque. */
+  saveLedgerCategories: {
+    params: { categories: Readonly<Record<string, number | null>> };
+    result: undefined;
+  };
 }

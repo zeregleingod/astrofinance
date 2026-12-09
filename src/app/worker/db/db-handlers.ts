@@ -12,6 +12,26 @@ import {
   expenseRefundsParam,
   saveRefunds,
 } from './queries/refunds';
+import {
+  fixedPayments,
+  loans,
+  resolveSuggestion,
+  suggestionAnswerParam,
+} from './queries/fixed-payments';
+import {
+  candidateSearchParam,
+  deleteLoan,
+  loanDetail,
+  loanIdParam,
+  loanSaveParam,
+  loanStatusParam,
+  matchRequestParam,
+  paymentCandidates,
+  people,
+  proposeInstallmentLinks,
+  saveLoan,
+  setLoanStatus,
+} from './queries/loans';
 import { saveSplits, transactionSplitsParam } from './queries/splits';
 import { transactionEditParam, updateTransaction } from './queries/transactions';
 import {
@@ -32,6 +52,7 @@ import {
   hashesParam,
   importBatchParam,
 } from './queries/imports';
+import { ledgerCategories, ledgerCategoriesParam, saveLedgerCategories } from './queries/ledger';
 import {
   allTransactions,
   listPeriods,
@@ -190,6 +211,17 @@ export function createDbHandlers(
     transactions: (params) =>
       monthTransactions(requireDb(), periodParam(params), language, scopeParam(params)),
     allTransactions: (params) => allTransactions(requireDb(), language, scopeParam(params)),
+    fixedPayments: (params) => fixedPayments(requireDb(), scopeParam(params)),
+    loans: (params) => loans(requireDb(), scopeParam(params)),
+    resolveSuggestion: (params) => resolveSuggestion(requireDb(), suggestionAnswerParam(params)),
+    people: () => people(requireDb()),
+    loanDetail: (params) => loanDetail(requireDb(), loanIdParam(params)),
+    saveLoan: (params) => saveLoan(requireDb(), loanSaveParam(params)),
+    setLoanStatus: (params) => setLoanStatus(requireDb(), loanStatusParam(params)),
+    deleteLoan: (params) => deleteLoan(requireDb(), loanIdParam(params)),
+    paymentCandidates: (params) => paymentCandidates(requireDb(), candidateSearchParam(params)),
+    proposeInstallmentLinks: (params) =>
+      proposeInstallmentLinks(requireDb(), matchRequestParam(params)),
     summaryTransactionIds: (params) =>
       summaryTransactionIds(
         requireDb(),
@@ -228,6 +260,9 @@ export function createDbHandlers(
     suggestCategories: (params) =>
       suggestCategoriesFor(requireDb(), suggestionRequestParam(params)),
     commitImport: (params) => commitImport(requireDb(), importBatchParam(params)),
+    ledgerCategories: () => ledgerCategories(requireDb()),
+    saveLedgerCategories: (params) =>
+      saveLedgerCategories(requireDb(), ledgerCategoriesParam(params)),
   };
 }
 

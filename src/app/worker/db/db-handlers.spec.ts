@@ -2,6 +2,7 @@ import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import { sessionFileName } from '@domain/session/tab-session';
 import { memorySessionFiles } from '../../../testing/memory-session-files';
 import { createDbHandlers } from './db-handlers';
+import { DEMO_PERIODS } from './seeds/demo-data';
 
 /** La cuenta principal de la demo: los informes son siempre de una cuenta (ADR-0035). */
 const MAIN = { accountId: 1 };
@@ -18,7 +19,7 @@ describe('createDbHandlers', () => {
     const handlers = createDbHandlers(sqlite3InitModule);
     await handlers.openDemo(undefined);
 
-    expect(await handlers.periods(MAIN)).toEqual(['2026-07', '2026-08', '2026-09']);
+    expect(await handlers.periods(MAIN)).toEqual([...DEMO_PERIODS]);
     expect((await handlers.monthReport({ period: '2026-09', ...MAIN })).period).toBe('2026-09');
     expect((await handlers.yearReport({ year: 2026, ...MAIN })).year).toBe(2026);
     expect((await handlers.transactions({ period: '2026-09', ...MAIN })).length).toBeGreaterThan(0);
@@ -26,6 +27,12 @@ describe('createDbHandlers', () => {
       (await handlers.summaryTransactionIds({ period: '2026-09', total: 'gastos', ...MAIN }))
         .length,
     ).toBeGreaterThan(0);
+
+    expect((await handlers.fixedPayments(MAIN)).length).toBeGreaterThan(0);
+    expect((await handlers.loans(MAIN)).length).toBeGreaterThan(0);
+    expect((await handlers.people(undefined)).map((p) => p.name)).toEqual(['Alex']);
+    const [first] = await handlers.loans(MAIN);
+    expect((await handlers.loanDetail({ id: first?.id ?? 0 })).draft.name).toBe(first?.name);
 
     handlers.close(undefined);
     expect(() => handlers.periods(MAIN)).toThrow(/ninguna base de datos/);
@@ -58,6 +65,12 @@ describe('createDbHandlers', () => {
       RangeError,
     );
     expect(() => handlers.yearReport({ year: 2026.5, ...MAIN })).toThrow(RangeError);
+    expect(() => handlers.loans({ accountId: -1 })).toThrow(RangeError);
+    expect(() => handlers.deleteLoan({ id: 0 })).toThrow(RangeError);
+    expect(() => handlers.setLoanStatus({ id: 1, status: 'x' as 'activo' })).toThrow(RangeError);
+    expect(() => handlers.resolveSuggestion({ id: 1, accept: 'sí' as unknown as boolean })).toThrow(
+      RangeError,
+    );
     expect(() =>
       handlers.summaryTransactionIds({ period: '2026-09', total: 'otros' as 'gastos', ...MAIN }),
     ).toThrow(RangeError);

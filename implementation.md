@@ -170,20 +170,23 @@ Cada tarea sigue el ciclo **rojo → verde → refactor** y es lo bastante peque
 - [ ] **T7.1 Persistencia de series recurrentes** y vínculo movimiento ↔ serie.
 - [ ] **T7.2 Pantalla de sugerencias**: detección con puntuación de confianza → confirmar / descartar (los descartes se recuerdan).
 - [ ] **T7.3 Vista de suscripciones**: coste mensual y anual equivalente, próximo cobro, aviso de subida de importe.
+  - Hecha la vista de solo lectura en «Pagos fijos» (`/suscripciones`, ADR-0040): cambios de precio, historial, sugerencias aceptar/descartar, suscripciones y recibos (`kind`, migración 011).
 - [ ] **T7.4 Movimientos previstos** integrados en el dashboard, claramente diferenciados de los reales.
 - [ ] **T7.5 Cargos previstos manuales**: alta de previstos con importe opcional (IBI, seguros); marcar como cumplido u omitido.
 - [ ] **T7.6 Préstamos y financiaciones**: alta con cuadro de cuotas, enlace pago ↔ cuota `n/N`, cuotas pendientes y fecha de fin, parte compartida.
+  - Hecha la vista (pestaña Financiaciones, ADR-0040): cuadro deducido, pagadas/pendientes, fecha de fin, línea de tiempo de la cuota.
+  - Hecha el alta y la edición (ADR-0041): diálogo en dos pasos con resumen, búsqueda automática del movimiento de cada cuota vencida y búsqueda a mano por cuota, cuotas pagadas sin movimiento (migración 012), terminar antes y borrar. Falta enlazar las cuotas al importar y desde un movimiento.
   - Test primero: generación del cuadro (dominio), pago enlazado, cuota impagada.
 
 ---
 
 ## Fase 8 — Dashboard
 
-> Librería de gráficos ligera y 100 % local (propuesta: Chart.js con un envoltorio propio). Registrar como ADR.
+> Gráficos 100 % locales: componentes SVG propios en `ui/charts/`, sin librería (ADR-0038).
 
-- [ ] **T8.1 Selector de mes/rango y KPIs**: ingresos, gastos, balance, tasa de ahorro.
+- [ ] **T8.1 Selector de mes/rango y KPIs**: ingresos, gastos, balance, tasa de ahorro. *(Hecho en Métricas, `/metricas?anio=AAAA`: tarjetas de ingresos, gastos, ahorro y balance del último mes con movimientos frente al anterior, con minigráfico del año (ADR-0038). Tasa de ahorro del año (ADR-0039). Falta elegir otro mes.)*
 - [ ] **T8.2 Desglose por categoría y subcategoría** (*drill-down*) con gráfico y tabla accesible. *(Hecho el desglose en tarjetas del Resumen: cada subcategoría lista sus movimientos del mes —fecha, concepto e importe— con lo devuelto resaltado bajo su gasto. Falta el gráfico.)*
-- [ ] **T8.3 Tendencia de 12 meses** y comparación con el mes anterior.
+- [x] **T8.3 Tendencia de 12 meses** y comparación con el mes anterior. *(Métricas: línea de ingresos y gastos del año y, por categoría principal de gasto, tarjetas y un gráfico con varias categorías a la vez que se quitan y se ponen; todas al entrar (ADR-0038). Cada gráfico se ve también en columnas, balance, apiladas con el desglose del mes o mapa de calor, y la elección se recuerda (ADR-0039). Bajo él, el mismo bloque por subcategoría, de una categoría cada vez (ADR-0042).)*
 - [ ] **T8.4 Vista mensual individual** con movimientos y navegación mes a mes. *(Base hecha para la demo: Resumen por bloques y Movimientos con `?mes=AAAA-MM`.)*
 - [ ] **T8.5 Rendimiento**: *benchmark* con ≥ 50 000 movimientos; las consultas del dashboard no bloquean la UI (todo en el worker).
 - [ ] **T8.6 Accesibilidad**: resumen textual de gráficos, no depender solo del color, contraste AA, navegación por teclado.

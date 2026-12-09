@@ -2,6 +2,9 @@ import { expect, movements, openDemo, test } from './fixtures';
 
 test('cada total del resumen lleva a los movimientos que lo forman', async ({ page }) => {
   await openDemo(page);
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
+  // Septiembre: el mes con el Bizum que llega en octubre.
+  for (let i = 0; i < 3; i++) await page.getByRole('button', { name: 'Mes anterior' }).click();
   await expect(page.getByText('septiembre de 2026')).toBeVisible();
 
   await page.getByRole('link', { name: '-808,94 €' }).click();

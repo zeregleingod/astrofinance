@@ -20,14 +20,15 @@ test('la demo carga datos ficticios en memoria y se puede recorrer', async ({ pa
   await openDemo(page);
 
   await expect(page.getByRole('status').filter({ hasText: 'Modo demo' })).toBeVisible();
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await expect(page.getByRole('heading', { level: 3, name: 'Hipoteca y vivienda' })).toBeVisible();
   const kpis = page.getByRole('definition');
-  await expect(kpis.first()).toHaveText('1.850,00 €');
+  // Diciembre: la nómina y la paga extra.
+  await expect(kpis.first()).toHaveText('3.700,00 €');
 
   await page.getByRole('button', { name: 'Mes anterior' }).click();
-  await expect(page).toHaveURL(/\?mes=2026-08$/);
-  await expect(page.getByText('agosto de 2026')).toBeVisible();
+  await expect(page).toHaveURL(/\?mes=2026-11$/);
+  await expect(page.getByText('noviembre de 2026')).toBeVisible();
 
   await openNav(page);
   await page.getByRole('link', { name: 'Movimientos' }).click();
@@ -55,7 +56,7 @@ test('la demo carga datos ficticios en memoria y se puede recorrer', async ({ pa
 test('la tabla se ordena por columna y se filtra al escribir', async ({ page, isMobile }) => {
   test.skip(isMobile, 'En móvil no hay tabla: lo cubre mobile.spec.ts');
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await openNav(page);
   await page.getByRole('link', { name: 'Movimientos' }).click();
   const table = page.getByRole('table');
@@ -64,10 +65,14 @@ test('la tabla se ordena por columna y se filtra al escribir', async ({ page, is
   const amount = table.getByRole('columnheader', { name: 'Importe' });
   await amount.getByRole('button').click();
   await expect(amount).toHaveAttribute('aria-sort', 'ascending');
-  await expect(table.locator('tbody tr').first()).toContainText('Préstamo hipotecario');
+  // Lo que más sale: el traspaso a la hucha de emergencias con la paga extra.
+  await expect(table.locator('tbody tr').first()).toContainText(
+    'Traspaso a Hucha emergencias - Paga extra',
+  );
   await amount.getByRole('button').click();
   await expect(amount).toHaveAttribute('aria-sort', 'descending');
-  await expect(table.locator('tbody tr').first()).toContainText('Nómina');
+  // La nómina y la paga extra empatan como mayor ingreso.
+  await expect(table.locator('tbody tr').first()).toContainText(/Nómina|Paga extra/);
 
   // Dos movimientos (la compra y el Bizum que la devuelve, que además sale debajo de ella).
   await page.getByRole('searchbox', { name: 'Buscar' }).fill('cortinas');
@@ -78,11 +83,11 @@ test('la tabla se ordena por columna y se filtra al escribir', async ({ page, is
 
 test('los filtros de movimientos no se aplican hasta pulsar «Filtrar»', async ({ page }) => {
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await openNav(page);
   await page.getByRole('link', { name: 'Movimientos' }).click();
   const caption = movements.count(page);
-  // Ya no va por meses: están los movimientos de los tres de la demo.
+  // Ya no va por meses: están los movimientos de todo el año de la demo.
   await expect(caption).toHaveText(/Movimientos \(\d+\)/);
   const all = await caption.innerText();
   await expect(movements.item(page, /\/07\/2026/).first()).toBeAttached();
@@ -120,7 +125,7 @@ test('los filtros de movimientos no se aplican hasta pulsar «Filtrar»', async 
 test('cada movimiento ocupa una sola línea', async ({ page, isMobile }) => {
   test.skip(isMobile, 'En móvil cada movimiento es una tarjeta');
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await openNav(page);
   await page.getByRole('link', { name: 'Movimientos' }).click();
   await expect(page.getByRole('table')).toBeVisible();
@@ -146,7 +151,7 @@ test('el aviso de la demo no ocupa sitio sobre las páginas', async ({ page, isM
 
 test('salir de la demo descarta los datos y vuelve a la landing', async ({ page }) => {
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
 
   await openNav(page);
   await page.getByRole('button', { name: 'Salir de la demo' }).click();

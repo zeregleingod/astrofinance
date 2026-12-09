@@ -3,7 +3,7 @@ import { expect, openDemo, test } from './fixtures';
 
 async function openYearly(page: Page) {
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   const openMenu = page.getByRole('button', { name: 'Abrir menú' });
   if (await openMenu.isVisible()) await openMenu.click();
   await page.getByRole('link', { name: 'Resumen anual' }).click();

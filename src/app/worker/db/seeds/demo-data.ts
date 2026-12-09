@@ -2,13 +2,26 @@ import type { SqlDb } from '../sql-db';
 import { categoryTemplateStatements, categoryTranslationStatements } from './category-template';
 
 /**
- * Datos ficticios y anónimos para el modo demo (`/demo`). Solo se cargan en una BD en memoria
+ * Datos ficticios y anónimos para el modo demo (`/demo`): el año 2026 entero. Solo se cargan en una BD en memoria
  * que nunca se guarda. Recorren todos los bloques de la hoja mensual y los casos del modelo
  * (ADR-0005): reembolsos que cubren varios gastos, reembolsos imputados al mes anterior,
  * cuotas `n/N`, traspasos a huchas, devoluciones, previstos, presupuestos y un movimiento
  * sin categoría.
  */
-export const DEMO_PERIODS = ['2026-07', '2026-08', '2026-09'] as const;
+export const DEMO_PERIODS = [
+  '2026-01',
+  '2026-02',
+  '2026-03',
+  '2026-04',
+  '2026-05',
+  '2026-06',
+  '2026-07',
+  '2026-08',
+  '2026-09',
+  '2026-10',
+  '2026-11',
+  '2026-12',
+] as const;
 
 /** Subcategorías que solo existen en la demo (grupo de la plantilla, nombre). */
 export const DEMO_EXTRA_CATEGORIES = [
@@ -20,6 +33,194 @@ export const DEMO_EXTRA_CATEGORIES = [
 export function loadDemoData(db: SqlDb): void {
   db.transaction(() => new DemoBuilder(db).build());
 }
+
+/** Lo que necesita un mes corriente: las cuentas, Alex y los ids de reglas, préstamos y series. */
+interface MonthContext {
+  readonly main: number;
+  readonly travel: number;
+  readonly emergency: number;
+  readonly alex: number;
+  readonly rules: {
+    readonly supermarket: number;
+    readonly fuel: number;
+    readonly streaming: number;
+  };
+  readonly loans: {
+    readonly mortgage: number;
+    readonly sofa: number;
+    readonly kitchen: number;
+    readonly tax: number;
+    readonly laptop: number;
+    readonly phone: number;
+  };
+  readonly series: {
+    readonly lifeInsurance: number;
+    readonly gym: number;
+    readonly boiler: number;
+    readonly streaming: number;
+    readonly fiber: number;
+    readonly cloud: number;
+    readonly magazine: number;
+  };
+}
+
+type DemoCategory = string;
+
+/** Lo que cambia de un mes corriente a otro (céntimos, en positivo). */
+interface Season {
+  /** La factura de luz, que paga entera Alex: más alta en invierno. */
+  readonly light: number;
+  /** El agua llega cada dos meses (0: este mes no). */
+  readonly water: number;
+  /** Supermercado de la semana, compra grande (a medias), pescadería y frutería. */
+  readonly groceries: readonly [number, number, number, number];
+  readonly pharmacy: number;
+  /** Día, importe, concepto y si es a medias con Alex (importe par). */
+  readonly restaurants: readonly (readonly [number, number, string, boolean])[];
+  /** Gastos sueltos del mes: día, importe, concepto y subcategoría. */
+  readonly extras: readonly (readonly [number, number, string, DemoCategory])[];
+  /** Devoluciones de compras: día, importe, concepto y subcategoría. */
+  readonly refunds: readonly (readonly [number, number, string, DemoCategory])[];
+  /** Repostajes: el de cada mes y, si hay viaje, otro (0: no). */
+  readonly fuel: number;
+  readonly fuel2: number;
+}
+
+/** Los meses corrientes del año de la demo (julio, agosto y septiembre van aparte). */
+const SEASON: Readonly<Partial<Record<number, Season>>> = {
+  1: {
+    light: 8420,
+    water: 0,
+    groceries: [2840, 4210, 1190, 1320],
+    pharmacy: 1240,
+    restaurants: [[24, 3650, 'Pizzería Napoli Demo', false]],
+    extras: [
+      [8, 9500, 'Outlet Demo - Rebajas', 'Ropa'],
+      [15, 1590, 'Librería Demo - Libro', 'Ocio'],
+      [19, 3900, 'Academia online Demo - Inglés', 'Estudios'],
+    ],
+    refunds: [[14, 2000, 'Devolución Outlet Demo', 'Ropa']],
+    fuel: 5640,
+    fuel2: 0,
+  },
+  2: {
+    light: 7650,
+    water: 2790,
+    groceries: [2610, 3980, 1260, 1150],
+    pharmacy: 860,
+    restaurants: [[14, 6800, 'Restaurante La Plaza - San Valentín', true]],
+    extras: [
+      [7, 1500, 'Cine Demo', 'Ocio'],
+      [21, 1220, 'Metro Demo - Abono', 'Transporte público'],
+    ],
+    refunds: [],
+    fuel: 5480,
+    fuel2: 0,
+  },
+  3: {
+    light: 6010,
+    water: 0,
+    groceries: [2750, 4120, 1100, 1280],
+    pharmacy: 790,
+    restaurants: [[21, 2950, 'Pizzería Napoli Demo', false]],
+    extras: [
+      [12, 4500, 'ITV Demo - Inspección', 'Coche'],
+      [17, 6500, 'Clínica veterinaria Demo - Vacunas', 'Mascotas'],
+      [25, 1800, 'Tienda de manualidades Demo', 'Manualidades'],
+    ],
+    refunds: [],
+    fuel: 5720,
+    fuel2: 0,
+  },
+  4: {
+    light: 4980,
+    water: 2650,
+    groceries: [2690, 3860, 1210, 1340],
+    pharmacy: 650,
+    restaurants: [],
+    extras: [
+      [11, 4200, 'Tienda de ropa Demo - Primavera', 'Ropa'],
+      [26, 2390, 'Vivero Demo - Plantas', 'Hogar'],
+    ],
+    refunds: [],
+    fuel: 5250,
+    fuel2: 4980,
+  },
+  5: {
+    light: 4520,
+    water: 0,
+    groceries: [2580, 3790, 1180, 1410],
+    pharmacy: 720,
+    restaurants: [[16, 7400, 'Restaurante La Plaza - Comida familiar', true]],
+    extras: [
+      [9, 14500, 'Taller Demo - Revisión y cambio de aceite', 'Coche'],
+      [23, 2800, 'Concierto Demo - Entradas', 'Ocio'],
+    ],
+    refunds: [],
+    fuel: 5560,
+    fuel2: 0,
+  },
+  6: {
+    light: 5480,
+    water: 3010,
+    groceries: [2720, 4050, 1290, 1520],
+    pharmacy: 1890,
+    restaurants: [[27, 3400, 'Heladería y tapas Demo', false]],
+    extras: [
+      [6, 5600, 'Tienda de deportes Demo - Bañador y chanclas', 'Ropa'],
+      [13, 4500, 'Tienda Demo - Regalo de cumpleaños', 'Regalos'],
+    ],
+    refunds: [],
+    fuel: 5840,
+    fuel2: 0,
+  },
+  10: {
+    light: 5120,
+    water: 2880,
+    groceries: [2770, 4180, 1150, 1230],
+    pharmacy: 830,
+    restaurants: [[17, 3180, 'Pizzería Napoli Demo', false]],
+    extras: [
+      [3, 1220, 'Metro Demo - Abono', 'Transporte público'],
+      [10, 6500, 'Tienda de ropa Demo - Abrigo', 'Ropa'],
+      [24, 1500, 'Cine Demo', 'Ocio'],
+    ],
+    refunds: [],
+    fuel: 5410,
+    fuel2: 0,
+  },
+  11: {
+    light: 6890,
+    water: 0,
+    groceries: [2860, 4330, 1240, 1180],
+    pharmacy: 1460,
+    restaurants: [[26, 5800, 'Restaurante La Plaza - Cena', true]],
+    extras: [
+      [4, 38500, 'Aseguradora Demo - Seguro del coche', 'Coche'],
+      [13, 2100, 'Tienda de manualidades Demo', 'Manualidades'],
+      [27, 8900, 'Tienda online Demo - Black Friday', 'Hogar'],
+    ],
+    refunds: [],
+    fuel: 5530,
+    fuel2: 0,
+  },
+  12: {
+    light: 8130,
+    water: 2720,
+    groceries: [3150, 5620, 2480, 1690],
+    pharmacy: 940,
+    restaurants: [[19, 9600, 'Restaurante La Plaza - Cena de Navidad', true]],
+    extras: [
+      [12, 12500, 'Juguetería Demo - Regalos de Navidad', 'Regalos'],
+      [15, 8400, 'Perfumería Demo - Regalos de Navidad', 'Regalos'],
+      [18, 3200, 'Mercadillo navideño Demo - Decoración', 'Hogar'],
+      [20, 4800, 'Tienda de ropa Demo - Fiestas', 'Ropa'],
+    ],
+    refunds: [[27, 2500, 'Devolución Juguetería Demo', 'Regalos']],
+    fuel: 5380,
+    fuel2: 5500,
+  },
+};
 
 interface TxOptions {
   readonly note?: string;
@@ -36,14 +237,14 @@ class DemoBuilder {
   build(): void {
     this.loadCategories();
 
-    const main = this.account('Cuenta principal', 'corriente', 'Banco Demo', '0001', 245000);
-    const travel = this.account('Hucha viajes', 'ahorro', 'Banco Online Demo', '0002', 120000);
+    const main = this.account('Cuenta principal', 'corriente', 'Banco Demo', '0001', 180000);
+    const travel = this.account('Hucha viajes', 'ahorro', 'Banco Online Demo', '0002', 80000);
     const emergency = this.account(
       'Hucha emergencias',
       'ahorro',
       'Banco Online Demo',
       '0003',
-      300000,
+      270000,
     );
     const alex = this.insert('INSERT INTO people (name) VALUES (?)', ['Alex']);
 
@@ -116,10 +317,41 @@ class DemoBuilder {
         null,
         null,
       ),
+      // Las dos que siguen en curso al acabar el año: empiezan en octubre.
+      laptop: this.loan(
+        'Portátil',
+        'financiacion',
+        'Tienda de informática Demo',
+        main,
+        'Financiaciones',
+        89904,
+        0,
+        7492,
+        12,
+        '2026-10-10',
+        null,
+        null,
+      ),
+      phone: this.loan(
+        'Móvil',
+        'financiacion',
+        'Operadora Demo',
+        main,
+        'Financiaciones',
+        79800,
+        0,
+        3325,
+        24,
+        '2026-10-20',
+        null,
+        null,
+      ),
     };
 
     const series = {
       lifeInsurance: this.series(
+        main,
+        'recibo',
         'Seguro de vida de la hipoteca',
         'manual',
         'confirmada',
@@ -129,6 +361,8 @@ class DemoBuilder {
         'Seguros de la vivienda',
       ),
       propertyTax: this.series(
+        main,
+        'recibo',
         'IBI',
         'manual',
         'confirmada',
@@ -138,6 +372,8 @@ class DemoBuilder {
         'Impuestos',
       ),
       homeInsurance: this.series(
+        main,
+        'recibo',
         'Seguro del hogar',
         'manual',
         'confirmada',
@@ -147,6 +383,8 @@ class DemoBuilder {
         'Seguros de la vivienda',
       ),
       wasteTax: this.series(
+        main,
+        'recibo',
         'Tasa de basuras',
         'manual',
         'confirmada',
@@ -156,6 +394,8 @@ class DemoBuilder {
         'Impuestos',
       ),
       gym: this.series(
+        main,
+        'suscripcion',
         'Gimnasio Demo',
         'detectada',
         'confirmada',
@@ -167,8 +407,11 @@ class DemoBuilder {
         97,
       ),
     };
-    // Sin ocurrencias: un previsto futuro de importe desconocido y una sugerencia del detector.
-    this.series(
+    // Un previsto anual de importe desconocido (se cumple en noviembre) y una sugerencia del
+    // detector, sin ocurrencias.
+    const boiler = this.series(
+      main,
+      'recibo',
       'Revisión de la caldera',
       'manual',
       'confirmada',
@@ -177,19 +420,68 @@ class DemoBuilder {
       null,
       'Hogar',
     );
-    this.series(
+    // Suscripciones detectadas: la plataforma sube en septiembre y la fibra baja en octubre; la
+    // nube es una sugerencia por confirmar y la revista se dio de baja en abril.
+    const streaming = this.series(
+      main,
+      'suscripcion',
       'Streaming Demo',
       'detectada',
-      'sugerida',
+      'confirmada',
       'mensual',
-      '2026-07-15',
+      '2026-01-15',
       -1399,
       'Plataformas y suscripciones',
       'STREAMING DEMO',
       92,
     );
+    const fiber = this.series(
+      main,
+      'suscripcion',
+      'Fibra y móvil Demo',
+      'detectada',
+      'confirmada',
+      'mensual',
+      '2026-01-08',
+      -3990,
+      'Internet y móvil',
+      'OPERADORA DEMO - FIBRA',
+      95,
+    );
+    const cloud = this.series(
+      main,
+      'suscripcion',
+      'Nube Demo',
+      'detectada',
+      'sugerida',
+      'mensual',
+      '2026-10-22',
+      -299,
+      'Plataformas y suscripciones',
+      'NUBE DEMO',
+      80,
+    );
+    const magazine = this.series(
+      main,
+      'suscripcion',
+      'Revista Demo',
+      'detectada',
+      'finalizada',
+      'mensual',
+      '2026-01-12',
+      -499,
+      'Plataformas y suscripciones',
+      'REVISTA DEMO',
+      90,
+      '2026-04-12',
+    );
+    const allSeries = { ...series, boiler, streaming, fiber, cloud, magazine };
 
-    DEMO_PERIODS.forEach((period, m) => {
+    /**
+     * Julio, agosto y septiembre: los meses con los casos especiales del modelo (reembolsos que
+     * llegan al mes siguiente, pendientes de cobrar, divisiones, devoluciones…).
+     */
+    const special = (period: string, m: number) => {
       const d = (day: number) => `${period}-${String(day).padStart(2, '0')}`;
       const pick = <T>(values: readonly [T, T, T]): T => values[m] as T;
 
@@ -321,7 +613,7 @@ class DemoBuilder {
         'Plataformas y suscripciones',
       );
       this.occurrence(series.gym, d(2), gym);
-      this.tx(
+      const streamingTx = this.tx(
         main,
         d(15),
         pick([-1299, -1299, -1399]),
@@ -331,6 +623,7 @@ class DemoBuilder {
           ruleId: rules.streaming,
         },
       );
+      this.occurrence(allSeries.streaming, d(15), streamingTx);
       this.tx(main, d(20), -1000, 'ONG Demo - Cuota de socio', 'Donaciones y colaboraciones');
       if (m === 1) this.tx(main, d(31), -250, 'Comisión de mantenimiento', 'Otros');
 
@@ -353,7 +646,11 @@ class DemoBuilder {
       this.reimburse(this.tx(main, d(25), power, 'Bizum recibido - Alex - Luz', 'Luz'), [
         [light, power],
       ]);
-      this.tx(main, d(8), -4500, 'Operadora Demo - Fibra y móvil', 'Internet y móvil');
+      this.occurrence(
+        allSeries.fiber,
+        d(8),
+        this.tx(main, d(8), -4500, 'Operadora Demo - Fibra y móvil', 'Internet y móvil'),
+      );
       if (m === 1) {
         const water = this.tx(main, d(19), -2840, 'Aguas Demo - Factura bimestral', 'Agua');
         this.share(water, alex, 1420);
@@ -447,6 +744,13 @@ class DemoBuilder {
 
       this.tx(main, d(6), -5500, 'Gasolinera Demo', 'Gasolina', { ruleId: rules.fuel });
       if (m !== 1) this.tx(main, d(18), -650, 'Parking Centro', 'Coche');
+    };
+
+    const ctx: MonthContext = { main, travel, emergency, alex, rules, loans, series: allSeries };
+    DEMO_PERIODS.forEach((period, i) => {
+      const month = i + 1;
+      if (month >= 7 && month <= 9) special(period, month - 7);
+      else this.regularMonth(ctx, period, month);
 
       // --- Presupuesto del mes ---
       for (const [category, cents] of [
@@ -464,6 +768,277 @@ class DemoBuilder {
         ]);
       }
     });
+  }
+
+  /**
+   * Un mes corriente (todos menos julio, agosto y septiembre): lo fijo de cada mes, con Alex
+   * devolviendo su parte a tiempo, y lo que cambia con la estación (la luz en invierno, las
+   * rebajas, la Semana Santa, las pagas extra, la Navidad…). Las cifras de cada mes salen de
+   * `SEASON`.
+   */
+  private regularMonth(ctx: MonthContext, period: string, month: number): void {
+    const { main, travel, emergency, alex, rules, loans, series } = ctx;
+    const d = (day: number) => `${period}-${String(day).padStart(2, '0')}`;
+    const season = SEASON[month];
+    if (!season) throw new RangeError(`Mes de demo no válido: ${month}`);
+
+    // --- Ingresos ---
+    this.tx(main, d(10), 185000, 'Nómina - Empresa Demo S.L.', 'Nómina');
+    if (month === 6 || month === 12) {
+      this.tx(main, d(20), 185000, 'Paga extra - Empresa Demo S.L.', 'Nómina');
+    }
+    if (month === 3)
+      this.tx(main, d(14), 9000, 'Venta de segunda mano - Consola', 'Ingresos extra');
+    if (month === 5) {
+      this.tx(main, d(28), 4350, 'Intereses - Cuenta remunerada Banco Demo', 'Ingresos extra');
+    }
+
+    // --- Ahorro: traspasos a las huchas; con las pagas extra, un pellizco a emergencias ---
+    this.transfer(main, travel, d(1), 10000, 'Traspaso a Hucha viajes');
+    this.transfer(main, emergency, d(5), 5000, 'Traspaso a Hucha emergencias');
+    if (month === 6 || month === 12) {
+      this.transfer(main, emergency, d(21), 60000, 'Traspaso a Hucha emergencias - Paga extra');
+    }
+
+    // --- Hipoteca y vivienda: la cuota y el seguro, a medias con Alex ---
+    const mortgage = this.tx(
+      main,
+      d(1),
+      -41236,
+      'Préstamo hipotecario - Banco Demo',
+      'Cuota hipoteca',
+    );
+    this.installment(loans.mortgage, 56 + month, d(1), 41236, mortgage);
+    this.share(mortgage, alex, 20618);
+    const life = this.tx(
+      main,
+      d(3),
+      -677,
+      'Seguro de vida - Aseguradora Demo',
+      'Seguros de la vivienda',
+    );
+    this.occurrence(series.lifeInsurance, d(3), life);
+    this.share(life, alex, 338);
+    this.reimburse(
+      this.tx(main, d(4), 20956, 'Bizum recibido - Alex - Hipoteca y seguro', 'Cuota hipoteca'),
+      [
+        [mortgage, 20618],
+        [life, 338],
+      ],
+    );
+
+    // --- Préstamos y financiaciones ---
+    const sofa = this.tx(
+      main,
+      d(5),
+      -11192,
+      `Financiación sofá - Financiera Demo - ${12 + month}/24`,
+      'Financiaciones',
+    );
+    this.installment(loans.sofa, 12 + month, d(5), 11192, sofa);
+    this.share(sofa, alex, 5596);
+    // La cocina se termina de pagar en septiembre (10/10).
+    const kitchen =
+      month < 7
+        ? this.tx(
+            main,
+            d(2),
+            -5049,
+            `Financiación cocina - Tienda Demo - ${1 + month}/10`,
+            'Financiaciones',
+          )
+        : null;
+    if (kitchen !== null) {
+      this.installment(loans.kitchen, 1 + month, d(2), 5049, kitchen);
+      this.share(kitchen, alex, 2525);
+    }
+    this.reimburse(
+      this.tx(
+        main,
+        d(12),
+        kitchen === null ? 5596 : 8121,
+        'Bizum recibido - Alex - Financiaciones',
+        'Financiaciones',
+      ),
+      kitchen === null
+        ? [[sofa, 5596]]
+        : [
+            [sofa, 5596],
+            [kitchen, 2525],
+          ],
+    );
+    const tax = this.tx(
+      main,
+      d(5),
+      -13185,
+      `Aplazamiento IRPF - Agencia Tributaria - ${month}/12`,
+      'Financiaciones',
+    );
+    this.installment(loans.tax, month, d(5), 13185, tax);
+    const gym = this.tx(
+      main,
+      d(2),
+      -3990,
+      'Gimnasio Demo - Cuota mensual',
+      'Plataformas y suscripciones',
+    );
+    this.occurrence(series.gym, d(2), gym);
+    // La plataforma subió de precio en septiembre.
+    const streaming = this.tx(
+      main,
+      d(15),
+      month < 9 ? -1299 : -1399,
+      'Streaming Demo - Suscripción',
+      'Plataformas y suscripciones',
+      { ruleId: rules.streaming },
+    );
+    this.occurrence(series.streaming, d(15), streaming);
+    if (month <= 4) {
+      const magazine = this.tx(
+        main,
+        d(12),
+        -499,
+        'Revista Demo - Suscripción digital',
+        'Plataformas y suscripciones',
+      );
+      this.occurrence(series.magazine, d(12), magazine);
+    }
+    if (month >= 10) {
+      const cloud = this.tx(
+        main,
+        d(22),
+        -299,
+        'Nube Demo - Almacenamiento',
+        'Plataformas y suscripciones',
+      );
+      this.occurrence(series.cloud, d(22), cloud);
+      // El portátil y el móvil, financiados desde octubre.
+      const laptop = this.tx(
+        main,
+        d(10),
+        -7492,
+        `Financiación portátil - Tienda de informática Demo - ${month - 9}/12`,
+        'Financiaciones',
+      );
+      this.installment(loans.laptop, month - 9, d(10), 7492, laptop);
+      const phone = this.tx(
+        main,
+        d(20),
+        -3325,
+        `Financiación móvil - Operadora Demo - ${month - 9}/24`,
+        'Financiaciones',
+      );
+      this.installment(loans.phone, month - 9, d(20), 3325, phone);
+    }
+    this.tx(main, d(20), -1000, 'ONG Demo - Cuota de socio', 'Donaciones y colaboraciones');
+    if (month === 12) {
+      this.tx(
+        main,
+        d(22),
+        -5000,
+        'Banco de Alimentos Demo - Donativo',
+        'Donaciones y colaboraciones',
+      );
+    }
+
+    // --- Suministros ---
+    const community = this.tx(
+      main,
+      d(5),
+      -4000,
+      'Comunidad de propietarios - Cuota',
+      'Comunidad de vecinos',
+    );
+    this.share(community, alex, 2000);
+    this.reimburse(
+      this.tx(main, d(6), 2000, 'Bizum recibido - Alex - Comunidad', 'Comunidad de vecinos'),
+      [[community, 2000]],
+    );
+    const light = this.tx(main, d(23), -season.light, 'Eléctrica Demo - Factura de luz', 'Luz');
+    this.share(light, alex, season.light); // La luz la paga entera Alex.
+    this.reimburse(this.tx(main, d(25), season.light, 'Bizum recibido - Alex - Luz', 'Luz'), [
+      [light, season.light],
+    ]);
+    // La operadora bajó la tarifa en octubre.
+    this.occurrence(
+      series.fiber,
+      d(8),
+      this.tx(
+        main,
+        d(8),
+        month < 10 ? -4500 : -3990,
+        'Operadora Demo - Fibra y móvil',
+        'Internet y móvil',
+      ),
+    );
+    if (season.water > 0) {
+      const water = this.tx(main, d(19), -season.water, 'Aguas Demo - Factura bimestral', 'Agua');
+      const half = Math.round(season.water / 2);
+      this.share(water, alex, half);
+      this.reimburse(this.tx(main, d(21), half, 'Bizum recibido - Alex - Agua', 'Agua'), [
+        [water, half],
+      ]);
+    }
+
+    // --- Variables: la compra, a medias la grande con Alex ---
+    const [weekly, big, market, fruit] = season.groceries;
+    this.tx(main, d(3), -weekly, 'Supermercado Barrio', 'Comida', { ruleId: rules.supermarket });
+    this.tx(main, d(9), -market, 'Mercado Central - Pescadería', 'Comida');
+    const groceries = this.tx(main, d(17), -big, 'Supermercado Barrio', 'Comida', {
+      ruleId: rules.supermarket,
+    });
+    this.share(groceries, alex, big);
+    this.reimburse(this.tx(main, d(27), big, 'Bizum recibido - Alex - Compra', 'Comida'), [
+      [groceries, big],
+    ]);
+    this.tx(main, d(25), -fruit, 'Frutería La Huerta', 'Comida');
+
+    this.tx(main, d(23), -season.pharmacy, 'Farmacia Centro', 'Cuidado personal');
+    if (month % 2 === 1) this.tx(main, d(11), -2500, 'Peluquería Demo', 'Cuidado personal');
+
+    for (const [day, cents, description, shared] of season.restaurants) {
+      const meal = this.tx(main, d(day), -cents, description, 'Restaurantes');
+      if (shared) {
+        this.share(meal, alex, cents / 2);
+        this.reimburse(
+          this.tx(main, d(day + 2), cents / 2, 'Bizum recibido - Alex - Cena', 'Restaurantes'),
+          [[meal, cents / 2]],
+        );
+      }
+    }
+    for (const [day, cents, description, category] of season.extras) {
+      this.tx(main, d(day), -cents, description, category);
+    }
+    for (const [day, cents, description, category] of season.refunds) {
+      this.tx(main, d(day), cents, description, category);
+    }
+    if (month === 4) {
+      // Semana Santa: una escapada pagada desde la hucha de viajes.
+      this.tx(travel, d(2), -24000, 'Casa rural Demo - Semana Santa', 'Escapadas y viajes');
+      this.tx(travel, d(4), -3850, 'Restaurante Asador Demo - Semana Santa', 'Escapadas y viajes');
+    }
+    if (month === 12) {
+      this.tx(travel, d(28), -15600, 'Hotel Montaña Demo - Fin de año', 'Escapadas y viajes');
+    }
+
+    this.tx(main, d(10), -1515, 'Tienda de animales Demo - Pienso', 'Mascotas');
+
+    // --- Transporte ---
+    this.tx(main, d(6), -season.fuel, 'Gasolinera Demo', 'Gasolina', { ruleId: rules.fuel });
+    if (season.fuel2 > 0) {
+      this.tx(main, d(22), -season.fuel2, 'Gasolinera Demo', 'Gasolina', { ruleId: rules.fuel });
+    }
+    if (month % 3 !== 0) this.tx(main, d(18), -650, 'Parking Centro', 'Coche');
+    if (month === 11) {
+      const boiler = this.tx(
+        main,
+        d(15),
+        -9500,
+        'Servicio técnico Demo - Revisión de la caldera',
+        'Hogar',
+      );
+      this.occurrence(series.boiler, d(15), boiler);
+    }
   }
 
   private loadCategories(): void {
@@ -505,7 +1080,7 @@ class DemoBuilder {
   ): number {
     return this.insert(
       `INSERT INTO accounts (name, kind, institution, iban_last4, opening_balance_cents, opening_date)
-       VALUES (?, ?, ?, ?, ?, '2026-06-30')`,
+       VALUES (?, ?, ?, ?, ?, '2025-12-31')`,
       [name, kind, institution, last4, opening],
     );
   }
@@ -559,6 +1134,8 @@ class DemoBuilder {
   }
 
   private series(
+    account: number,
+    kind: 'suscripcion' | 'recibo',
     name: string,
     source: string,
     status: string,
@@ -568,12 +1145,15 @@ class DemoBuilder {
     category: string,
     merchantKey: string | null = null,
     confidence: number | null = null,
+    endDate: string | null = null,
   ): number {
     return this.insert(
-      `INSERT INTO recurring_series (name, source, status, frequency, anchor_date, expected_amount_cents,
-         category_id, merchant_key, confidence_pct)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO recurring_series (account_id, kind, name, source, status, frequency, anchor_date,
+         expected_amount_cents, category_id, merchant_key, confidence_pct, end_date)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
+        account,
+        kind,
         name,
         source,
         status,
@@ -583,6 +1163,7 @@ class DemoBuilder {
         this.category(category),
         merchantKey,
         confidence,
+        endDate,
       ],
     );
   }

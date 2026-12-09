@@ -78,7 +78,7 @@ test('editar una subcategoría y una categoría, y eliminarla con sus movimiento
   page,
 }) => {
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await openNav(page);
   await page.getByRole('link', { name: 'Categorías' }).click();
   const variables = page.getByRole('row', { name: 'Variables' }).first();
@@ -119,7 +119,7 @@ test('editar una subcategoría y una categoría, y eliminarla con sus movimiento
 
   // Los movimientos siguen ahí, ahora sin categoría.
   await openNav(page);
-  await page.getByRole('link', { name: 'Resumen', exact: true }).click();
+  await page.getByRole('link', { name: 'Resumen mensual' }).click();
   await expect(page.getByRole('heading', { level: 3, name: 'Sin categoría' })).toBeVisible();
   await expect(page.getByRole('heading', { level: 3, name: 'Día a día' })).toHaveCount(0);
 });
@@ -137,7 +137,7 @@ test('las categorías se ordenan arrastrando y el orden se ve en los dos resúme
   test.skip(isMobile, 'El arrastre se prueba con ratón');
   await page.setViewportSize({ width: 1280, height: 1600 });
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await openNav(page);
   const settings = page.getByRole('navigation', { name: 'Configuración' });
   await settings.getByRole('link', { name: 'Categorías' }).click();
@@ -172,7 +172,7 @@ test('las categorías se ordenan arrastrando y el orden se ve en los dos resúme
   await expect(names.nth(1)).toHaveText('Comunidad de vecinos');
 
   await openNav(page);
-  await page.getByRole('link', { name: 'Resumen', exact: true }).click();
+  await page.getByRole('link', { name: 'Resumen mensual' }).click();
   await expect(page.locator('main .group h3').nth(4)).toHaveText('Transporte');
   const monthly = page.locator('main .group').filter({ hasText: 'Suministros' });
   await expect(monthly.locator('h4').nth(0)).toHaveText('Luz');

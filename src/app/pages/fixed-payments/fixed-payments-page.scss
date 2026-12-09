@@ -1,0 +1,64 @@
+:host {
+  position: relative;
+  display: block;
+  max-width: var(--af-table-width);
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 16px;
+
+  @media (width < 840px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.kpi {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--mat-sys-surface-container-lowest);
+
+  p {
+    margin: 0;
+  }
+}
+
+.label,
+.detail {
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+}
+
+.label {
+  font: var(--mat-sys-body-medium);
+}
+
+.value {
+  margin: 2px 0;
+  font: var(--mat-sys-headline-small);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabs {
+  margin-bottom: 16px;
+}
+
+.panel {
+  display: block;
+}
+
+.count {
+  margin-left: 8px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: color-mix(
+    in srgb,
+    var(--mat-sys-primary) 14%,
+    var(--mat-sys-surface-container-lowest)
+  );
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-label-medium);
+}

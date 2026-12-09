@@ -3,6 +3,13 @@ import { parseStatement } from '@domain/imports/bank-profiles';
 import type { ImportBatchInput } from '@domain/imports/import-batch';
 import { createDraft, draftToBatch, editDraft } from '@domain/imports/import-draft';
 import { prepareImport } from '@domain/imports/imported-statement';
+import { parseLedger } from '@domain/imports/ledger/ledger';
+import {
+  createLedgerDraft,
+  editLedgerDraft,
+  ledgerDraftToBatch,
+} from '@domain/imports/ledger/ledger-draft';
+import { prepareLedger } from '@domain/imports/ledger/ledger-file';
 import { SABADELL_ROWS, sabadellSheet } from '../../../../testing/sabadell-sheet';
 import { migrate } from '../migrate';
 import { MIGRATIONS } from '../migrations';
@@ -308,6 +315,108 @@ describe('consultas de importación', () => {
     expect(new Set(categoryOptions(db).map((option) => option.id)).size).toBe(labels.length);
   });
 
+  describe('libro de gastos (ADR-0037)', () => {
+    const serial = (iso: string) => {
+      const [y = 0, m = 1, d = 1] = iso.split('-').map(Number);
+      return (Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 86_400_000;
+    };
+    const left = (cells: readonly unknown[]) => [null, ...cells];
+    const right = (cells: readonly unknown[]) => [null, null, null, null, null, null, ...cells];
+    const ledger = prepareLedger(
+      parseLedger(
+        [
+          {
+            name: 'Abril',
+            rows: [
+              [null, 'INGRESSOS', null, null, null, null, 'VARIABLES'],
+              left(['HIPOTECA', 'Data', 'Transferencia', -278.73]),
+              right(['Hogar', serial('2026-04-26'), 'Bajera', -17.99]),
+              right([null, serial('2026-05-04'), 'Bizum', 9]),
+              right([null, serial('2026-05-04'), 'Bizum 2', 20]),
+            ] as never,
+          },
+        ],
+        2026,
+      ),
+      { name: 'libro.xls', sha256: 'd'.repeat(64) },
+    );
+    const ledgerBatch = () =>
+      ledgerDraftToBatch(
+        ledger,
+        editLedgerDraft(createLedgerDraft(ledger, new Set(), new Map()), 0, {
+          date: '2026-04-05',
+        }),
+        accountId,
+      );
+
+    it('guarda la fecha imputada y vincula las devoluciones con su gasto', () => {
+      expect(commitImport(db, ledgerBatch())).toMatchObject({ inserted: 4, periods: ['2026-04'] });
+      expect(
+        db.rows('SELECT description, op_date, booked_date, period FROM transactions ORDER BY id'),
+      ).toEqual([
+        {
+          description: 'Transferencia',
+          op_date: '2026-04-05',
+          booked_date: null,
+          period: '2026-04',
+        },
+        { description: 'Bajera', op_date: '2026-04-26', booked_date: null, period: '2026-04' },
+        {
+          description: 'Bizum',
+          op_date: '2026-05-04',
+          booked_date: '2026-04-30',
+          period: '2026-04',
+        },
+        {
+          description: 'Bizum 2',
+          op_date: '2026-05-04',
+          booked_date: '2026-04-30',
+          period: '2026-04',
+        },
+      ]);
+      expect(
+        db.rows(
+          `SELECT e.description AS expense, r.description AS refund, x.amount_cents AS cents
+           FROM reimbursements x
+           JOIN transactions e ON e.id = x.expense_tx_id
+           JOIN transactions r ON r.id = x.reimbursement_tx_id`,
+        ),
+      ).toEqual([{ expense: 'Bajera', refund: 'Bizum', cents: 900 }]);
+      expect(db.rows('SELECT bank_profile FROM import_batches')).toEqual([
+        { bank_profile: 'libro-excel' },
+      ]);
+    });
+
+    it('nunca devuelve más de lo que queda del gasto', () => {
+      const batch = ledgerBatch();
+      const rows = batch.rows.map((row, i) => (i === 3 ? { ...row, refundOf: 1 } : row));
+      commitImport(db, { ...batch, rows });
+      expect(
+        db
+          .rows('SELECT amount_cents FROM reimbursements ORDER BY id')
+          .map((r) => r['amount_cents']),
+      ).toEqual([900, 899]);
+    });
+
+    it('al volver a subir el libro no se duplica nada', () => {
+      commitImport(db, ledgerBatch());
+      expect(commitImport(db, ledgerBatch())).toMatchObject({ inserted: 0, duplicates: 4 });
+      expect(count('reimbursements')).toBe(1);
+    });
+
+    it('rechaza devoluciones que no apuntan a un gasto del lote', () => {
+      const batch = ledgerBatch();
+      const pointing = (refundOf: number) => ({
+        ...batch,
+        rows: batch.rows.map((row, i) => (i === 2 ? { ...row, refundOf } : row)),
+      });
+      expect(() => importBatchParam(pointing(2))).toThrow(RangeError);
+      expect(() => importBatchParam(pointing(3))).toThrow(RangeError);
+      expect(() => importBatchParam(pointing(9))).toThrow(RangeError);
+      expect(importBatchParam(structuredClone(batch))).toEqual(batch);
+    });
+  });
+
   describe('validación de parámetros', () => {
     it('acepta un lote bien formado tal cual', () => {
       expect(importBatchParam(structuredClone(batch()))).toEqual(batch());
@@ -350,6 +459,8 @@ describe('consultas de importación', () => {
           withRow(b, { categoryId: 3, categorySource: 'regla', ruleId: 'x' }),
       ],
       ['huella inválida', (b: ImportBatchInput) => withRow(b, { dedupeHash: 'zz' })],
+      ['fecha imputada inválida', (b: ImportBatchInput) => withRow(b, { bookedDate: 'mayo' })],
+      ['devolución con decimales', (b: ImportBatchInput) => withRow(b, { refundOf: 1.5 })],
     ])('rechaza un lote con %s', (_name, alter) => {
       expect(() => importBatchParam(alter(batch()))).toThrow(RangeError);
     });

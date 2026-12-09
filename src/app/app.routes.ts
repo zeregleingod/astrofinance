@@ -10,6 +10,12 @@ import { TEXTS } from '@ui/texts';
  */
 export const routes: Routes = [
   {
+    path: 'metricas',
+    title: () => TEXTS.metrics.title,
+    data: { icon: 'monitoring' },
+    loadComponent: () => import('@pages/metrics/metrics-page').then((m) => m.MetricsPage),
+  },
+  {
     path: '',
     title: () => TEXTS.dashboard.title,
     data: { icon: 'dashboard' },
@@ -20,6 +26,13 @@ export const routes: Routes = [
     title: () => TEXTS.yearly.title,
     data: { icon: 'calendar_view_month' },
     loadComponent: () => import('@pages/yearly/yearly-page').then((m) => m.YearlyPage),
+  },
+  {
+    path: 'suscripciones',
+    title: () => TEXTS.fixedPayments.title,
+    data: { icon: 'autorenew', navLabel: () => TEXTS.fixedPayments.navLabel },
+    loadComponent: () =>
+      import('@pages/fixed-payments/fixed-payments-page').then((m) => m.FixedPaymentsPage),
   },
   {
     path: 'movimientos',

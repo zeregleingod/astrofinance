@@ -5,7 +5,7 @@ test.skip(({ isMobile }) => isMobile, 'Solo en escritorio');
 
 async function openTransactions(page: Page) {
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
   await page.getByRole('link', { name: 'Movimientos' }).click();
 }
 

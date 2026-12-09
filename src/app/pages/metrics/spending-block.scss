@@ -1,0 +1,248 @@
+@use 'shared';
+
+:host {
+  display: block;
+}
+
+@include shared.base;
+
+// La tarjeta de una categoría es un botón que la pone o la quita del gráfico.
+.category-tile {
+  position: relative;
+  display: block;
+  width: 100%;
+  border: 2px solid transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+
+  app-metric-tile {
+    padding-right: 24px;
+  }
+
+  @media (hover: hover) {
+    &:hover {
+      background: var(--af-row-hover);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mat-sys-primary);
+    outline-offset: 2px;
+  }
+
+  &[aria-pressed='true'] {
+    border-color: var(--mat-sys-primary);
+  }
+
+  .check {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+    color: var(--mat-sys-outline);
+  }
+
+  &[aria-pressed='true'] .check {
+    color: var(--mat-sys-primary);
+  }
+}
+
+.pills {
+  gap: 6px;
+}
+
+.pill {
+  min-height: 32px;
+  padding: 0 2px 0 10px;
+  border: 1px solid var(--af-chart-grid);
+  border-radius: 999px;
+  color: var(--mat-sys-on-surface);
+
+  button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--mat-sys-on-surface-variant);
+    cursor: pointer;
+
+    mat-icon {
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+
+    &:hover,
+    &:focus-visible {
+      background: var(--af-row-hover);
+      color: var(--mat-sys-on-surface);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--mat-sys-primary);
+    }
+  }
+
+  &.reference {
+    padding-right: 10px;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.menu-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-note {
+  margin: 0;
+  padding: 8px 16px;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-medium);
+}
+
+.chart-empty {
+  display: grid;
+  place-content: center;
+  min-height: 240px;
+  padding: 16px;
+  border: 1px dashed var(--af-chart-axis);
+  border-radius: 12px;
+  color: var(--mat-sys-on-surface-variant);
+  text-align: center;
+
+  p {
+    margin: 0;
+  }
+}
+
+// Columnas apiladas con el desglose del mes elegido al lado.
+.stacked {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(220px, 1fr);
+  align-items: start;
+  gap: 24px;
+
+  @media (width < 840px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hint {
+    margin-top: 4px;
+  }
+}
+
+.breakdown {
+  h5 {
+    margin: 0;
+    font: var(--mat-sys-title-small);
+    font-weight: 600;
+  }
+
+  .subtitle {
+    margin: 0;
+  }
+
+  .breakdown-total {
+    margin: 2px 0 12px;
+    font: var(--mat-sys-headline-small);
+    font-weight: 600;
+  }
+
+  ul {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
+    font: var(--mat-sys-body-small);
+  }
+
+  .breakdown-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+
+    span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .breakdown-value {
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    small {
+      margin-left: 4px;
+      color: var(--mat-sys-on-surface-variant);
+      font-weight: 400;
+    }
+  }
+
+  .breakdown-bar {
+    grid-column: 1 / -1;
+    display: block;
+    width: 100%;
+    height: 6px;
+
+    .track {
+      fill: var(--af-chart-grid);
+    }
+
+    .toned {
+      fill: var(--af-tone);
+    }
+  }
+}
+
+// Mapa de calor: la escala y la leyenda del color.
+.heat-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 4px 0 12px;
+}
+
+.ramp-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--mat-sys-on-surface-variant);
+  font: var(--mat-sys-body-small);
+
+  .ramp {
+    width: 120px;
+    height: 8px;
+    border-radius: 4px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in oklab, var(--af-chart-heat) 10%, var(--mat-sys-surface-container-lowest)),
+      var(--af-chart-heat)
+    );
+  }
+}

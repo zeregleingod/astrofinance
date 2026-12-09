@@ -73,6 +73,31 @@ html {
 :root {
   --af-positive: light-dark(#1b6b3a, #7fd99a);
   --af-negative: light-dark(#b3261e, #ffb4ab);
+  // Gráficos (ADR-0038): ingresos en el índigo de la marca y gastos en naranja, comprobados para
+  // daltonismo en claro y en oscuro; el gris de los minigráficos y de las guías.
+  --af-chart-income: light-dark(#504dca, #8482ff);
+  --af-chart-expense: #e0782f;
+  --af-chart-muted: light-dark(#c4c5d6, #4a4b63);
+  --af-chart-grid: light-dark(#e9e9f2, #2a2b3d);
+  --af-chart-axis: light-dark(#c4c5d6, #45465c);
+  // Meses en negativo del gráfico de balance (frente al índigo de los positivos, también
+  // comprobado para daltonismo) y el tono único del mapa de calor (ADR-0039).
+  --af-chart-negative: light-dark(#d0473d, #eb6263);
+  --af-chart-heat: light-dark(#c9581a, #f08a4b);
+  // Paleta categórica de los pagos fijos y las financiaciones (ADR-0040), en orden fijo y
+  // comprobada con el validador de dataviz en claro y en oscuro; el gris es «otros». Su contraste
+  // no llega a 3:1 en todos los pares: van siempre con leyenda y con la tabla.
+  --af-chart-series-1: light-dark(#257de0, #338ced);
+  --af-chart-series-2: light-dark(#f47230, #e76624);
+  --af-chart-series-3: light-dark(#00b894, #00a888);
+  --af-chart-series-4: light-dark(#f2a600, #d28e05);
+  --af-chart-series-5: light-dark(#ee7fac, #e24d8b);
+  --af-chart-series-6: light-dark(#6a4ce2, #9887ef);
+  --af-chart-other: light-dark(#9a9bb5, #6b6c85);
+  // Las series apagadas cuando se resalta otra (ADR-0039): un gris sin tono, más claro que «Otros».
+  --af-chart-dimmed: light-dark(#dcdce3, #3a3b48);
+  // Fondo de los avisos (cambios de precio, cuotas que vencen pronto).
+  --af-notice: light-dark(#fff4e5, #3a2a12);
   // Ancho de las tablas y paneles de las páginas: el de la hoja del Resumen anual, que ocupa todo
   // el ancho disponible.
   --af-table-width: 100%;
@@ -82,6 +107,38 @@ html {
     var(--mat-sys-primary) 6%,
     var(--mat-sys-surface-container-lowest)
   );
+}
+
+// Tonos del tema de los gráficos (ADR-0038, `ui/charts/chart-color.ts`): la clase fija el color
+// en `--af-tone` y cada marca lo usa como relleno o como trazo.
+.af-tone-income {
+  --af-tone: var(--af-chart-income);
+}
+
+.af-tone-expense {
+  --af-tone: var(--af-chart-expense);
+}
+
+.af-tone-primary {
+  --af-tone: var(--mat-sys-primary);
+}
+
+.af-tone-outline {
+  --af-tone: var(--mat-sys-outline);
+}
+
+.af-tone-negative {
+  --af-tone: var(--af-chart-negative);
+}
+
+@for $i from 1 through 6 {
+  .af-tone-series-#{$i} {
+    --af-tone: var(--af-chart-series-#{$i});
+  }
+}
+
+.af-tone-other {
+  --af-tone: var(--af-chart-other);
 }
 
 // Los campos en los que se escribe o se elige van en blanco (en oscuro, el tono de las tarjetas):

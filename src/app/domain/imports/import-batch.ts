@@ -21,6 +21,13 @@ export interface ImportRowInput {
   /** La regla que propuso la categoría; solo con `categorySource = 'regla'`. */
   readonly ruleId: number | null;
   readonly dedupeHash: string;
+  /** Mes al que se imputa si no es el de `opDate` (el libro de gastos, ADR-0037); si no, `null`. */
+  readonly bookedDate: string | null;
+  /**
+   * Si es la devolución de un gasto del mismo lote, la posición de ese gasto en `rows`: al
+   * guardar se vinculan (ADR-0021). Los extractos no lo usan.
+   */
+  readonly refundOf: number | null;
 }
 
 /** Lote que se confirma tras la revisión. Se guarda entero o no se guarda nada. */

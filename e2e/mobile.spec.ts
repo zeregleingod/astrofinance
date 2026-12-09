@@ -2,8 +2,10 @@ import { type Page } from '@playwright/test';
 import { expect, openDemo, test } from './fixtures';
 
 const pages = [
-  'Resumen',
+  'Métricas',
+  'Resumen mensual',
   'Resumen anual',
+  'Pagos fijos',
   'Movimientos',
   'Importar extracto',
   'Cuentas',
@@ -13,16 +15,21 @@ const pages = [
   'Copia de seguridad',
 ];
 
+/** El título de las páginas cuyo nombre en el menú es más corto. */
+const TITLES: Readonly<Record<string, string>> = {
+  'Pagos fijos': 'Suscripciones y financiaciones',
+};
+
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Solo aplica a móvil');
   await openDemo(page);
-  await expect(page.getByText('septiembre de 2026')).toBeVisible();
+  await expect(page.getByText('diciembre de 2026')).toBeVisible();
 });
 
 async function open(page: Page, name: string) {
   await page.getByRole('button', { name: 'Abrir menú' }).click();
   await page.getByRole('link', { name, exact: true }).click();
-  await expect(page).toHaveTitle(`${name} · AstroFinance`);
+  await expect(page).toHaveTitle(`${TITLES[name] ?? name} · AstroFinance`);
 }
 
 test('ninguna página se sale de la pantalla por los lados', async ({ page }) => {

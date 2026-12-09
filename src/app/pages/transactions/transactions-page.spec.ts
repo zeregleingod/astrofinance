@@ -21,6 +21,8 @@ describe('TransactionsPage', () => {
     if (demo) await TestBed.inject(DbService).openDemo();
     if (prepare) await prepare(TestBed.inject(DbService));
     const fixture = TestBed.createComponent(TransactionsPage);
+    // La demo (un año) pasa de una tanda: se pintan todos para poder buscar cualquier fila.
+    fixture.componentInstance.pageSize.set(1000);
     await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
 
@@ -141,7 +143,9 @@ describe('TransactionsPage', () => {
 
     expect(caption()).toBe(`Movimientos (${rows().length})`);
     const months = new Set(column(0).map((date) => date?.slice(3, 10)));
-    expect([...months].sort()).toEqual(['07/2026', '08/2026', '09/2026']);
+    expect([...months].sort()).toEqual(
+      Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, '0')}/2026`),
+    );
     const first = rows().find((r) => text(r)?.includes('Alex - Cortinas'));
     expect([...(first?.querySelectorAll('td:not(.actions)') ?? [])].map(text)).toEqual([
       // La fecha original va en la misma celda (y en su título) cuando difiere.

@@ -1,0 +1,82 @@
+@use 'shared';
+
+:host {
+  position: relative;
+  display: block;
+  max-width: var(--af-table-width);
+}
+
+@include shared.base;
+
+h3 {
+  margin: 0;
+  font: var(--mat-sys-title-large);
+  font-weight: 600;
+}
+
+.by-category {
+  margin-top: 32px;
+}
+
+// Tasa de ahorro del año (ADR-0039): la cifra grande y una barra con la parte apartada.
+.savings {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0 16px;
+  margin-bottom: 16px;
+
+  .savings-label {
+    grid-column: 1 / -1;
+    font: var(--mat-sys-body-medium);
+    color: var(--mat-sys-on-surface-variant);
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .savings-rate {
+    font: var(--mat-sys-display-small);
+    font-weight: 600;
+  }
+
+  .savings-detail {
+    color: var(--mat-sys-on-surface-variant);
+    font: var(--mat-sys-body-medium);
+  }
+
+  .savings-meter {
+    grid-column: 1 / -1;
+    display: block;
+    width: 100%;
+    height: 8px;
+    margin-top: 8px;
+
+    .track {
+      fill: var(--af-chart-grid);
+    }
+
+    .fill {
+      fill: var(--mat-sys-primary);
+    }
+  }
+}
+
+// Cabecera del bloque de subcategorías: el título y, a su lado, la categoría que se mira.
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px 16px;
+
+  .parent-picker {
+    width: 240px;
+
+    @media (width < 600px) {
+      width: 100%;
+      margin-bottom: 12px;
+    }
+  }
+}

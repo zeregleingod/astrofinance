@@ -21,20 +21,20 @@ npm start            # http://localhost:4200
 
 ## Scripts
 
-| Script                            | Qué hace                                                                       |
-| --------------------------------- | ------------------------------------------------------------------------------ |
-| `npm start`                       | Servidor de desarrollo                                                         |
-| `npm run build`                   | Build de producción en `dist/astrofinance/browser`                             |
-| `npm test`                        | Tests unitarios (Vitest) con cobertura; falla si `domain/` < 90 %              |
-| `npm run test:watch`              | Tests en modo _watch_                                                          |
-| `npm run lint`                    | ESLint (0 avisos permitidos)                                                   |
-| `npm run lint:boundaries`         | Comprueba que ESLint rechaza los imports prohibidos entre capas                |
-| `npm run typecheck`               | `tsc` estricto sobre app, tests y e2e                                          |
-| `npm run format` / `format:check` | Prettier                                                                       |
-| `npm run e2e`                     | Playwright (Chromium, Firefox, WebKit, móvil) contra el build de producción    |
-| `npm run serve:dist`              | Sirve el build con las cabeceras de seguridad de producción (puerto 4300)      |
-| `npm run audit`                   | `npm audit`, falla con vulnerabilidades altas                                  |
-| `npm run ci`                      | Todo lo anterior en orden: formato → lint → tipos → unit → build → e2e → audit |
+| Script                            | Qué hace                                                                         |
+| --------------------------------- | -------------------------------------------------------------------------------- |
+| `npm start`                       | Servidor de desarrollo                                                           |
+| `npm run build`                   | Build de producción en `dist/astrofinance/browser`, iconos recortados (ADR-0044) |
+| `npm test`                        | Tests unitarios (Vitest) con cobertura; falla si `domain/` < 90 %                |
+| `npm run test:watch`              | Tests en modo _watch_                                                            |
+| `npm run lint`                    | ESLint (0 avisos permitidos)                                                     |
+| `npm run lint:boundaries`         | Comprueba que ESLint rechaza los imports prohibidos entre capas                  |
+| `npm run typecheck`               | `tsc` estricto sobre app, tests y e2e                                            |
+| `npm run format` / `format:check` | Prettier                                                                         |
+| `npm run e2e`                     | Playwright (Chromium, Firefox, WebKit, móvil) contra el build de producción      |
+| `npm run serve:dist`              | Sirve el build con las cabeceras de seguridad de producción (puerto 4300)        |
+| `npm run audit`                   | `npm audit`, falla con vulnerabilidades altas                                    |
+| `npm run ci`                      | Todo lo anterior en orden: formato → lint → tipos → unit → build → e2e → audit   |
 
 ## Estructura
 

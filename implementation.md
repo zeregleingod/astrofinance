@@ -161,7 +161,7 @@ Cada tarea sigue el ciclo **rojo → verde → refactor** y es lo bastante peque
 - [x] **T6.4 Pantalla de revisión (staging)** (`pages/import`): tabla previa con edición manual (concepto, importe, categoría, observaciones) y exclusión de filas; **no se escribe nada hasta confirmar**. *(La categoría viene propuesta por las reglas o, si ninguna encaja, por los movimientos parecidos ya clasificados, y se guarda con su origen: ADR-0018.)*
 - [ ] **T6.5 Confirmar lote**: inserción en una transacción única vinculada a `import_batch`; opción de **revertir el lote completo**. *(Hecha la confirmación; falta revertir.)*
 - [ ] **T6.6 E2E**: importar fixture → revisar → confirmar → guardar → recargar → datos presentes; reimportar el mismo fichero → 0 nuevos. *(Hecho `e2e/import.spec.ts` salvo «recargar → datos presentes», que depende de T2.7–T2.8.)*
-- [ ] **T6.7 Exportación a Excel/CSV** (SheetJS) con **neutralización de inyección de fórmulas** (celdas que empiezan por `=`, `+`, `-`, `@`).
+- [ ] **T6.7 Exportación a Excel/CSV** (SheetJS) con **neutralización de inyección de fórmulas** (celdas que empiezan por `=`, `+`, `-`, `@`). *(Hecha la exportación al libro de gastos en `.xlsx` desde el Resumen anual, con la forma del libro que se importa; los textos van como celdas de texto, que Excel no evalúa (ADR-0043). Falta CSV.)*
 
 ---
 

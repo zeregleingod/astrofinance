@@ -102,9 +102,27 @@ describe('devoluciones: vincular ingresos a un gasto', () => {
 
     const dinner = allTransactions(db).find((r) => r.id === 1);
     expect(dinner?.refunds).toEqual([
-      { transactionId: 2, date: '2026-09-11', description: 'BIZUM ANA', amountCents: 3000 },
-      { transactionId: 3, date: '2026-09-12', description: 'BIZUM LUIS', amountCents: 3000 },
-      { transactionId: 4, date: '2026-09-25', description: 'BIZUM MARTA', amountCents: 3000 },
+      {
+        transactionId: 2,
+        splitId: null,
+        date: '2026-09-11',
+        description: 'BIZUM ANA',
+        amountCents: 3000,
+      },
+      {
+        transactionId: 3,
+        splitId: null,
+        date: '2026-09-12',
+        description: 'BIZUM LUIS',
+        amountCents: 3000,
+      },
+      {
+        transactionId: 4,
+        splitId: null,
+        date: '2026-09-25',
+        description: 'BIZUM MARTA',
+        amountCents: 3000,
+      },
     ]);
     expect(dinner?.refundable).toBe(true);
     expect(allTransactions(db).find((r) => r.id === 2)?.reimbursement).toBe(true);

@@ -9,11 +9,14 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { TEXTS } from '@ui/texts';
+import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
+import { TEXTS, language } from '@ui/texts';
 import { Viewport } from '@services/viewport/viewport';
 import { AccountSelection } from '@services/accounts/account-selection';
 import { injectYearSelection } from '@services/period/year-selection';
 import { DbService } from '@services/db/db-service';
+import { LedgerExporter } from '@services/export/ledger-exporter';
 import type { MonthSeries, YearLine } from '@domain/reports/year-report';
 import { EmptyState } from '@ui/empty-state/empty-state';
 import { CentsPipe } from '@ui/format/cents-pipe';
@@ -43,7 +46,15 @@ interface FooterRow {
  */
 @Component({
   selector: 'app-yearly-page',
-  imports: [CentsPipe, EmptyState, NgTemplateOutlet, RouterLink, YearNav],
+  imports: [
+    CentsPipe,
+    EmptyState,
+    MatButtonModule,
+    MatIconModule,
+    NgTemplateOutlet,
+    RouterLink,
+    YearNav,
+  ],
   templateUrl: './yearly-page.html',
   styleUrl: './yearly-page.scss',
 })
@@ -53,6 +64,7 @@ export class YearlyPage {
   /** En móvil la columna de categoría no cabe junto a los meses. */
   protected readonly compact = inject(Viewport).compact;
   protected readonly accounts = inject(AccountSelection);
+  protected readonly exporter = inject(LedgerExporter);
 
   /** `?anio=AAAA`. */
   readonly anio = input<string>();
@@ -130,6 +142,30 @@ export class YearlyPage {
       },
     ];
   });
+
+  /** El error de la última exportación, traducido. */
+  protected readonly exportError = computed(() => {
+    const code = this.exporter.error();
+    return code ? TEXTS.yearly.exportErrors[code] : null;
+  });
+
+  /**
+   * Exporta el año y la cuenta que se están viendo al libro de gastos en Excel (ADR-0043), en
+   * catalán si la interfaz lo está y, si no, en castellano: los dos idiomas que sabe leer el
+   * importador.
+   */
+  protected async exportBook(): Promise<void> {
+    const year = this.selection.year();
+    const account = this.accounts.account();
+    if (year === undefined || !account || this.exporter.busy()) return;
+    await this.exporter.download({
+      year,
+      accountId: account.id,
+      accountName: account.name,
+      language: language() === 'ca' ? 'ca' : 'es',
+      fileDescription: TEXTS.yearly.exportFileType,
+    });
+  }
 
   protected readonly footer = computed((): FooterRow[] => {
     const report = this.report.value();

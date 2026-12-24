@@ -349,3 +349,34 @@ tfoot {
     margin: 0;
   }
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+// Aviso del resultado de la exportación, encima de la hoja.
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  max-width: var(--af-table-width);
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font: var(--mat-sys-body-medium);
+}
+
+.done {
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.error {
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
+}

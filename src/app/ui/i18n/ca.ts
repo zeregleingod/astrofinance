@@ -98,6 +98,16 @@ export const CA: Texts = {
     balance: 'Balanç',
     uncategorized: 'Sense categoria',
     openMonth: 'Mostra el resum mensual:',
+    export: 'Exporta a Excel',
+    exporting: 'S’està exportant…',
+    exportHint:
+      'Baixa aquest any del compte com a llibre de despeses en Excel, amb el mateix format que s’importa',
+    exported: 'Llibre exportat:',
+    exportFileType: 'Llibre de despeses d’Excel',
+    exportErrors: {
+      'sin-movimientos': 'No hi ha moviments d’aquest any per exportar.',
+      desconocido: 'No s’ha pogut exportar el llibre.',
+    },
   },
   /** La pantalla de mètriques: totals del mes i gràfics de l’any (ADR-0038). */
   metrics: {

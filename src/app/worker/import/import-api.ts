@@ -1,7 +1,11 @@
 import type { ImportedStatement } from '@domain/imports/imported-statement';
+import type { LedgerBook } from '@domain/imports/ledger/ledger-book';
 import type { ImportFile } from '@domain/imports/ledger/ledger-file';
 
-/** Contrato RPC del worker que lee ficheros bancarios. No toca la base de datos. */
+/**
+ * Contrato RPC del worker de hojas de cálculo: lee ficheros bancarios y escribe el libro de
+ * gastos exportado. No toca la base de datos.
+ */
 export interface ImportApi {
   /** Lee un extracto y lo deja listo para revisar. Lanza `StatementError` si no es utilizable. */
   readStatement: {
@@ -15,5 +19,10 @@ export interface ImportApi {
   readImportFile: {
     params: { name: string; bytes: ArrayBuffer };
     result: ImportFile;
+  };
+  /** El libro de gastos exportado (ADR-0043), como fichero `.xlsx`. */
+  writeLedgerBook: {
+    params: LedgerBook;
+    result: Uint8Array<ArrayBuffer>;
   };
 }

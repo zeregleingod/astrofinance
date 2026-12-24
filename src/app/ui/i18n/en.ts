@@ -94,6 +94,16 @@ export const EN: Texts = {
     balance: 'Balance',
     uncategorized: 'Uncategorized',
     openMonth: 'View the overview of',
+    export: 'Export to Excel',
+    exporting: 'Exporting…',
+    exportHint:
+      'Download this year of the account as an Excel expense book, in the same format that is imported',
+    exported: 'Book exported:',
+    exportFileType: 'Excel expense book',
+    exportErrors: {
+      'sin-movimientos': 'There are no transactions to export this year.',
+      desconocido: 'The book could not be exported.',
+    },
   },
   /** The metrics screen: monthly totals and yearly charts (ADR-0038). */
   metrics: {

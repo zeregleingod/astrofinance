@@ -227,7 +227,13 @@ describe('gastos con devoluciones en la tabla', () => {
       description: 'RESTAURANTE LA PLAZA',
       refundable: true,
       refunds: [
-        { transactionId: 41, date: '2026-09-11', description: 'BIZUM ANA', amountCents: 3000 },
+        {
+          transactionId: 41,
+          splitId: null,
+          date: '2026-09-11',
+          description: 'BIZUM ANA',
+          amountCents: 3000,
+        },
       ],
     });
     expect(

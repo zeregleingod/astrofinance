@@ -550,7 +550,8 @@ function refundRows(
   const byExpense = new Map<number, RefundRow[]>();
   const rows = db.rows(
     `WITH ${scope.with}
-     SELECT r.expense_tx_id, b.id, coalesce(b.booked_date, b.op_date) AS date,
+     SELECT r.expense_tx_id, b.id, r.reimbursement_split_id AS split_id,
+            coalesce(b.booked_date, b.op_date) AS date,
             ${SOURCE_NAME} AS description, r.amount_cents
      FROM reimbursements r
      JOIN transactions t ON t.id = r.expense_tx_id
@@ -565,6 +566,7 @@ function refundRows(
     const list = byExpense.get(id) ?? [];
     list.push({
       transactionId: num(r, 'id'),
+      splitId: numOrNull(r, 'split_id'),
       date: str(r, 'date'),
       description: str(r, 'description'),
       amountCents: num(r, 'amount_cents'),

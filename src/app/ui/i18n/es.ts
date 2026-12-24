@@ -97,6 +97,16 @@ export const ES = {
     balance: 'Balance',
     uncategorized: 'Sin categoría',
     openMonth: 'Ver el resumen de',
+    export: 'Exportar a Excel',
+    exporting: 'Exportando…',
+    exportHint:
+      'Descarga este año de la cuenta como libro de gastos en Excel, con el mismo formato que se importa',
+    exported: 'Libro exportado:',
+    exportFileType: 'Libro de gastos de Excel',
+    exportErrors: {
+      'sin-movimientos': 'No hay movimientos en este año que exportar.',
+      desconocido: 'No se ha podido exportar el libro.',
+    },
   },
   /** La pantalla de métricas: totales del mes y gráficos del año (ADR-0038). */
   metrics: {

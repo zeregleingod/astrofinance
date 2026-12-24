@@ -1,13 +1,43 @@
 <header class="page-header">
   <h2>{{ texts.yearly.title }}</h2>
   @if (selection.year(); as year) {
-    <app-year-nav
-      [years]="selection.available()"
-      [year]="year"
-      (yearChange)="selection.select($event)"
-    />
+    <div class="actions">
+      <app-year-nav
+        [years]="selection.available()"
+        [year]="year"
+        (yearChange)="selection.select($event); exporter.clearResult()"
+      />
+      @if (report.value()) {
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="exporter.busy()"
+          [attr.aria-busy]="exporter.busy()"
+          [attr.title]="texts.yearly.exportHint"
+          (click)="exportBook()"
+        >
+          <mat-icon fontIcon="download" aria-hidden="true" />
+          {{ exporter.busy() ? texts.yearly.exporting : texts.yearly.export }}
+        </button>
+      }
+    </div>
   }
 </header>
+
+@if (exportError(); as message) {
+  <p class="notice error" role="alert">
+    <mat-icon fontIcon="error" aria-hidden="true" />
+    {{ message }}
+  </p>
+}
+<div role="status">
+  @if (exporter.saved(); as fileName) {
+    <p class="notice done">
+      <mat-icon fontIcon="check_circle" aria-hidden="true" />
+      {{ texts.yearly.exported }} {{ fileName }}
+    </p>
+  }
+</div>
 
 @if (db.ready() && !selection.empty()) {
   @if (report.value()) {

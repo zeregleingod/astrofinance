@@ -7,6 +7,7 @@ import { prepareLedger, type ImportFile } from '@domain/imports/ledger/ledger-fi
 import type { RpcHandlers } from '../rpc/protocol';
 import type { ImportApi } from './import-api';
 import { readSheet, readWorkbook } from './read-sheet';
+import { writeLedgerBook } from './write-book';
 
 const MAX_NAME = 255;
 
@@ -29,6 +30,9 @@ export function createImportHandlers(): RpcHandlers<ImportApi> {
         return { kind: 'libro', ledger: prepareLedger(ledger, file) };
       }
       return { kind: 'extracto', statement: prepareImport(parseStatement(readSheet(bytes)), file) };
+    },
+    writeLedgerBook(params) {
+      return writeLedgerBook(params);
     },
   };
 }

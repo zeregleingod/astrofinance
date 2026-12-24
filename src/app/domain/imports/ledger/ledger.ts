@@ -125,12 +125,12 @@ const CATALAN_MONTHS = new Set(
 );
 const SPANISH_MONTHS = new Set(Object.keys(MONTHS).slice(12));
 
-/** Cabeceras que marcan el inicio de cada panel. */
-const PANEL_HEADERS = new Set(['ingressos', 'variables']);
+/** Cabeceras que marcan el inicio de cada panel (`INGRESOS` en los libros en castellano). */
+const PANEL_HEADERS = new Set(['ingressos', 'ingresos', 'variables']);
 const PLACEHOLDER_DATES = new Set(['data', 'fecha']);
 const PLACEHOLDER_DESCRIPTIONS = new Set(['descripcio', 'descripcion', 'import']);
 /** Secciones cuyos importes positivos son ingresos o ahorro, nunca devoluciones. */
-const NO_REFUND_SECTIONS = new Set(['ingressos', 'estalvi']);
+const NO_REFUND_SECTIONS = new Set(['ingressos', 'ingresos', 'estalvi', 'ahorro']);
 const LOOSE_DMY = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{1,4})$/;
 /** Tolerancia para decidir si un importe trae fracciones de céntimo. */
 const EPSILON = 1e-6;

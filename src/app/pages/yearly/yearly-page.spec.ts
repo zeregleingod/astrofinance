@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { DB_WORKER_FACTORY, DbService } from '@services/db/db-service';
+import { FileSaver, type FileToSave } from '@services/files/file-saver';
+import { IMPORT_WORKER_FACTORY } from '@services/import/statement-reader';
 import { inProcessDbWorker } from '../../../testing/in-process-db-worker';
+import { inProcessImportWorker } from '../../../testing/in-process-import-worker';
 import { YearlyPage } from './yearly-page';
 
 describe('YearlyPage', () => {
@@ -140,5 +143,70 @@ describe('YearlyPage', () => {
   it('con un año sin datos en ?anio= muestra el más reciente', async () => {
     const element = await setup({ demo: true, anio: '1999' });
     expect(text(element.querySelector('app-year-nav p'))).toBe('2026');
+  });
+});
+
+describe('YearlyPage: exportar a Excel', () => {
+  async function setup(fail = false) {
+    const saved: FileToSave[] = [];
+    const saver = {
+      async save(file: FileToSave, content: () => Promise<Uint8Array<ArrayBuffer>>) {
+        if (fail) throw new Error('sin permiso');
+        await content();
+        saved.push(file);
+        return true;
+      },
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        { provide: DB_WORKER_FACTORY, useValue: inProcessDbWorker },
+        { provide: IMPORT_WORKER_FACTORY, useValue: inProcessImportWorker },
+        { provide: FileSaver, useValue: saver },
+      ],
+    });
+    await TestBed.inject(DbService).openDemo();
+    const fixture = TestBed.createComponent(YearlyPage);
+    await fixture.whenStable();
+    const element = fixture.nativeElement as HTMLElement;
+    const button = () =>
+      [...element.querySelectorAll<HTMLButtonElement>('header button')].find((b) =>
+        b.textContent?.includes('Excel'),
+      );
+    const settled = (assertion: () => void) =>
+      vi.waitFor(
+        async () => {
+          await fixture.whenStable();
+          assertion();
+        },
+        { timeout: 5000 },
+      );
+    return { element, saved, button, settled };
+  }
+
+  it('descarga el año que se ve y lo anuncia', async () => {
+    const { element, saved, button, settled } = await setup();
+    expect(button()?.textContent?.trim()).toContain('Exportar a Excel');
+
+    button()?.click();
+
+    await settled(() => expect(saved).toHaveLength(1));
+    expect(saved[0]?.name).toMatch(/^gastos_2026_.+\.xlsx$/);
+    await settled(() =>
+      expect(element.querySelector('[role="status"]')?.textContent).toContain('Libro exportado:'),
+    );
+    expect(button()?.disabled).toBe(false);
+  });
+
+  it('si falla lo dice como alerta', async () => {
+    const { element, button, settled } = await setup(true);
+
+    button()?.click();
+
+    await settled(() =>
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain(
+        'No se ha podido exportar el libro.',
+      ),
+    );
   });
 });

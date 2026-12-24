@@ -40,6 +40,11 @@ describe('libro de gastos: reconocimiento', () => {
     expect(isLedgerWorkbook([{ name: 'Resumen', rows: [] }, april([])])).toBe(true);
   });
 
+  it('acepta la cabecera en castellano (INGRESOS)', () => {
+    const rows = sheet([['INGRESOS']], [['VARIABLES']]);
+    expect(isLedgerWorkbook([{ name: 'Enero', rows }])).toBe(true);
+  });
+
   it('no confunde un extracto ni una hoja de mes sin las cabeceras', () => {
     expect(isLedgerWorkbook([{ name: 'Movimientos', rows: [['Fecha', 'Concepto']] }])).toBe(false);
     expect(isLedgerWorkbook([{ name: 'Gener', rows: [['INGRESSOS']] }])).toBe(false);

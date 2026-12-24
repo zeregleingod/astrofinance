@@ -23,6 +23,8 @@ export interface SplitRow {
 export interface RefundRow {
   /** El ingreso (el Bizum, la transferencia). */
   readonly transactionId: number;
+  /** El submovimiento del ingreso que devuelve; `null` si es lo que el ingreso no ha dividido. */
+  readonly splitId: number | null;
   /** Su fecha imputada. */
   readonly date: string;
   readonly description: string;

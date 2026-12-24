@@ -27,6 +27,8 @@ jobs:
       - run: npm ci
       # Project site: served under /<repo>/, not at the domain root.
       - run: npx ng build --base-href "/${{ github.event.repository.name }}/"
+      # Same trimming as `npm run build`: only the icons in use (ADR-0044).
+      - run: node tools/subset-icons.mjs
       # SPA fallback: Pages serves 404.html for unknown paths (deep links / refresh).
       - run: cp dist/astrofinance/browser/index.html dist/astrofinance/browser/404.html
       # Disable Jekyll so files/folders starting with "_" are published as-is.

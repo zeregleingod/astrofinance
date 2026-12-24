@@ -55,6 +55,9 @@
           </button>
           <p class="hint warning">{{ texts.imports.memoryOnly }}</p>
         </section>
+        @if (accounts.account(); as current) {
+          <app-import-history [account]="current" />
+        }
       }
     }
 

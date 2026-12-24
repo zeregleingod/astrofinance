@@ -231,6 +231,9 @@ interface TxOptions {
 
 class DemoBuilder {
   private readonly categoryIds = new Map<string, number>();
+  /** El extracto del que salen los movimientos de cada cuenta. */
+  private readonly batchIds = new Map<number, number>();
+  private movements = 0;
 
   constructor(private readonly db: SqlDb) {}
 
@@ -1179,8 +1182,8 @@ class DemoBuilder {
     const source = category === null ? 'ninguna' : options.ruleId ? 'regla' : 'manual';
     return this.insert(
       `INSERT INTO transactions (account_id, op_date, booked_date, amount_cents, description, note,
-         category_id, category_source, rule_id, origin)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual')`,
+         category_id, category_source, rule_id, origin, import_batch_id, dedupe_hash)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'importado', ?, ?)`,
       [
         account,
         date,
@@ -1191,8 +1194,24 @@ class DemoBuilder {
         category === null ? null : this.category(category),
         source,
         options.ruleId ?? null,
+        this.batch(account),
+        `demo${String(++this.movements).padStart(60, '0')}`,
       ],
     );
+  }
+
+  /** Los movimientos de la demo son de un extracto, no añadidos a mano (ADR-0045). */
+  private batch(account: number): number {
+    const known = this.batchIds.get(account);
+    if (known !== undefined) return known;
+    const id = this.insert(
+      `INSERT INTO import_batches (account_id, bank_profile, file_name, file_sha256, date_from,
+         date_to, rows_total, rows_new, rows_duplicate, rows_error)
+       VALUES (?, 'demo', 'demo-2026.xls', ?, '2026-01-01', '2026-12-31', 0, 0, 0, 0)`,
+      [account, '0'.repeat(64)],
+    );
+    this.batchIds.set(account, id);
+    return id;
   }
 
   private transfer(

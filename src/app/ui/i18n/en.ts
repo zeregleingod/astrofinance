@@ -535,6 +535,40 @@ export const EN: Texts = {
     resizeHint:
       'Use the arrow keys to change the column width; Home, or double-clicking the border, restores the default widths.',
     widthsReset: 'Column widths restored.',
+    manual: 'Manual',
+    create: {
+      open: 'Add transaction',
+      title: 'New transaction',
+      close: 'Close',
+      kind: 'Transaction type',
+      expense: 'Expense',
+      income: 'Income',
+      description: 'Description',
+      notes: 'Notes (optional)',
+      account: 'Added to',
+      saveAndAnother: 'Save and add another',
+      saved: 'Transaction added.',
+      savedOne: 'Added:',
+      saveError: 'The transaction could not be added.',
+      errors: { amount: 'Write an amount greater than zero, for example 12,50.' },
+    },
+    remove: {
+      open: 'Delete',
+      question: 'Delete this transaction?',
+      what: 'You are about to delete “{description}”, from {date}, for {amount}.',
+      effects: {
+        submovimientos: 'It is split: its parts are deleted with it.',
+        devuelto: 'It has linked refunds. Those incomes are not deleted: they only lose the link.',
+        devuelve: 'It refunds other expenses. They are not deleted, but will count in full again.',
+        traspaso: 'It is part of a transfer. The transaction in the other account is not deleted.',
+        cuota: 'It pays instalment {installment} of a loan, which will be pending again.',
+        extracto: 'It comes from a statement. If you import it again, it will show up as new.',
+      },
+      irreversible: 'This cannot be undone.',
+      confirm: 'Delete transaction',
+      done: 'Transaction deleted.',
+      error: 'The transaction could not be deleted.',
+    },
     edit: {
       open: 'Edit transaction',
       actions: 'Actions',
@@ -544,6 +578,8 @@ export const EN: Texts = {
       restoreDate: 'Use the original date',
       dateHint:
         'The transaction counts in the month of this date. Change it if it belongs to another month, for example a Bizum that repays an expense from the previous month.',
+      amountInUse:
+        'The amount cannot be changed because the transaction is split, linked or pays an instalment.',
       cancel: 'Cancel',
       save: 'Save',
       saved: 'Transaction saved.',
@@ -698,6 +734,43 @@ export const EN: Texts = {
     viewTransactions: 'View the transactions',
     another: 'Import another statement',
     saveError: 'The transactions could not be saved. Nothing has been saved.',
+    history: {
+      title: 'Previous imports',
+      intro:
+        'From {account}. If you picked the wrong file or account, undo the import and its transactions will be deleted.',
+      file: 'File',
+      importedOn: 'Imported on',
+      period: 'Transactions from',
+      saved: 'Saved',
+      actions: 'Actions',
+      undo: 'Undo',
+      undone: 'Undone',
+      emptied: 'No transactions',
+      question: 'Undo this import?',
+      deleted: {
+        one: 'The transaction saved in {account} from {file} will be deleted.',
+        many: 'The {count} transactions saved in {account} from {file} will be deleted.',
+      },
+      edited: {
+        one: 'You changed 1 after importing it: you will lose those changes.',
+        many: 'You changed {count} after importing them: you will lose those changes.',
+      },
+      linked: {
+        one: '1 is linked to transactions outside this import: the link is removed, the others stay.',
+        many: '{count} are linked to transactions outside this import: the link is removed, the others stay.',
+      },
+      installments: {
+        one: '1 pays a loan instalment, which will be pending again.',
+        many: '{count} pay loan instalments, which will be pending again.',
+      },
+      note: 'Rules and categories are not touched. You can import the file again whenever you want.',
+      confirm: 'Undo and delete {count}',
+      done: {
+        one: 'Import undone. 1 transaction deleted.',
+        many: 'Import undone. {count} transactions deleted.',
+      },
+      undoError: 'The import could not be undone. Nothing was deleted.',
+    },
     errors: {
       'formato-desconocido':
         'The file format is not recognised. Check that it is a statement from a supported bank.',

@@ -435,7 +435,7 @@ function transactionRows(
        SELECT t.id, t.op_date, coalesce(t.booked_date, t.op_date) AS booked_date,
               t.booked_date IS NOT NULL AND t.booked_date <> t.op_date AS date_changed,
               t.period, t.description, t.original_description, t.note, t.amount_cents,
-              a.name AS account_name, t.category_id,
+              t.origin = 'manual' AS manual, a.name AS account_name, t.category_id,
               coalesce(p.name, c.name) AS category_name,
               CASE WHEN p.id IS NULL THEN NULL ELSE c.name END AS subcategory_name,
               CASE WHEN p.id IS NULL THEN c.color ELSE p.color END AS category_color,
@@ -460,6 +460,7 @@ function transactionRows(
     )
     .map((r) => ({
       id: num(r, 'id'),
+      manual: num(r, 'manual') === 1,
       opDate: str(r, 'op_date'),
       bookedDate: str(r, 'booked_date'),
       dateChanged: num(r, 'date_changed') === 1,

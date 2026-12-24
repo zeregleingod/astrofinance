@@ -25,6 +25,7 @@ import { TEXTS } from '@ui/texts';
 import { Viewport } from '@services/viewport/viewport';
 import { AccountSelection } from '@services/accounts/account-selection';
 import { DbService } from '@services/db/db-service';
+import { TODAY } from '@services/period/today';
 import {
   summaryOrigin,
   type SummaryOrigin,
@@ -62,7 +63,12 @@ import {
   type MeasuredWidths,
 } from './column-widths';
 import { TransactionCards } from './transaction-cards';
-import { TransactionEditDialog, type TransactionEditData } from './transaction-edit-dialog';
+import { TransactionCreateDialog, type TransactionCreateData } from './transaction-create-dialog';
+import {
+  TransactionEditDialog,
+  type TransactionEditData,
+  type TransactionEditResult,
+} from './transaction-edit-dialog';
 import { TransactionFilters } from './transaction-filters';
 import { TransactionRefundDialog, type TransactionRefundData } from './transaction-refund-dialog';
 import { TransactionSplitDialog, type TransactionSplitData } from './transaction-split-dialog';
@@ -174,6 +180,8 @@ export class TransactionsPage {
   private readonly announcer = inject(LiveAnnouncer);
   private readonly injector = inject(Injector);
   private readonly dialog = inject(MatDialog);
+  private readonly today = inject(TODAY);
+  private readonly addButton = viewChild('addButton', { read: ElementRef });
 
   /** Si no cabe la tabla, tarjetas; en móvil, además, los filtros plegados. */
   protected readonly viewport = inject(Viewport);
@@ -413,21 +421,58 @@ export class TransactionsPage {
     );
   }
 
-  /** Abre el movimiento para editarlo; al guardar la lista se recarga sola. */
-  protected edit(row: TransactionRow): void {
+  /** Añade un movimiento a mano en la cuenta elegida (ADR-0045); la lista se recarga sola. */
+  protected add(): void {
+    const account = this.accounts.account();
+    if (!account) return;
+    const fullScreen = this.compact();
     this.dialog
-      .open<TransactionEditDialog, TransactionEditData, boolean>(TransactionEditDialog, {
+      .open<TransactionCreateDialog, TransactionCreateData, boolean>(TransactionCreateDialog, {
         data: {
-          row,
+          account,
           categories: this.categories.hasValue() ? this.categories.value() : [],
+          today: this.today(),
+          fullScreen,
         },
-        width: '560px',
-        maxWidth: 'calc(100vw - 32px)',
+        ...(fullScreen
+          ? {
+              width: '100vw',
+              maxWidth: '100vw',
+              height: '100dvh',
+              maxHeight: '100dvh',
+              panelClass: 'full-screen-dialog',
+            }
+          : { width: '520px', maxWidth: 'calc(100vw - 32px)' }),
         autoFocus: 'first-tabbable',
       })
       .afterClosed()
       .subscribe((saved) => {
-        if (saved) void this.announcer.announce(t.edit.saved);
+        if (saved) void this.announcer.announce(t.create.saved);
+      });
+  }
+
+  /** Abre el movimiento para editarlo o borrarlo; la lista se recarga sola. */
+  protected edit(row: TransactionRow): void {
+    this.dialog
+      .open<TransactionEditDialog, TransactionEditData, TransactionEditResult>(
+        TransactionEditDialog,
+        {
+          data: {
+            row,
+            categories: this.categories.hasValue() ? this.categories.value() : [],
+          },
+          width: '560px',
+          maxWidth: 'calc(100vw - 32px)',
+          autoFocus: 'first-tabbable',
+        },
+      )
+      .afterClosed()
+      .subscribe((result) => {
+        if (result === 'guardado') void this.announcer.announce(t.edit.saved);
+        if (result !== 'borrado') return;
+        void this.announcer.announce(t.remove.done);
+        // Su fila desaparece y con ella el botón que tenía el foco.
+        (this.addButton()?.nativeElement as HTMLElement | undefined)?.focus();
       });
   }
 

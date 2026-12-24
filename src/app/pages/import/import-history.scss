@@ -1,0 +1,133 @@
+:host {
+  display: block;
+}
+
+.panel {
+  max-width: var(--af-table-width);
+  padding: 20px 0 8px;
+  border-radius: 16px;
+  background: var(--mat-sys-surface-container-lowest);
+}
+
+h3,
+.intro,
+.alert {
+  margin: 0 0 4px;
+  padding-inline: 20px;
+}
+
+h3 {
+  font: var(--mat-sys-title-medium);
+  font-weight: 600;
+
+  &:focus {
+    outline: none;
+  }
+}
+
+.intro {
+  margin-bottom: 12px;
+  font: var(--mat-sys-body-medium);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+.alert {
+  color: var(--mat-sys-error);
+  font-weight: 500;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 8px 20px;
+  text-align: left;
+  border-bottom: 1px solid var(--mat-sys-outline-variant);
+}
+
+th {
+  font: var(--mat-sys-label-large);
+  color: var(--mat-sys-on-surface-variant);
+}
+
+td {
+  height: 48px;
+  font: var(--mat-sys-body-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.num,
+.action {
+  text-align: right;
+}
+
+.file {
+  overflow-wrap: anywhere;
+
+  mat-icon {
+    margin-right: 8px;
+    vertical-align: middle;
+    color: var(--mat-sys-on-surface-variant);
+  }
+}
+
+.gone td {
+  color: var(--mat-sys-on-surface-variant);
+}
+
+@media (width < 720px) {
+  table,
+  tbody {
+    display: block;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  tr {
+    display: block;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--mat-sys-outline-variant);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  td {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    height: auto;
+    padding: 4px 0;
+    text-align: right;
+    border: none;
+
+    &[data-label]::before {
+      content: attr(data-label);
+      color: var(--mat-sys-on-surface-variant);
+    }
+  }
+
+  .file {
+    justify-content: flex-start;
+    text-align: left;
+    font-weight: 500;
+  }
+
+  .action {
+    justify-content: flex-end;
+  }
+}

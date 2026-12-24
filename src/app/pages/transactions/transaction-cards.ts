@@ -84,6 +84,9 @@ interface DateParts {
                     </button>
                   }
                   {{ row.description }}
+                  @if (row.manual) {
+                    <span class="badge">{{ texts.transactions.manual }}</span>
+                  }
                 </p>
                 <p class="sub">
                   <span class="category">

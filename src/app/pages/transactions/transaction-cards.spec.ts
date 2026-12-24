@@ -9,6 +9,7 @@ describe('TransactionCards', () => {
     dateChanged: false,
     period: '2026-10',
     description: 'Mercadona',
+    manual: false,
     originalDescription: null,
     note: null,
     amountCents: -6215,

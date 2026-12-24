@@ -8,19 +8,39 @@ import {
 } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule, type MatDatepickerInputEvent } from '@angular/material/datepicker';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import {
+  MAT_DIALOG_DATA,
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TEXTS } from '@ui/texts';
 import { DbService } from '@services/db/db-service';
-import { isIsoDate } from '@domain/dates/period';
+import { formatIsoDate, isIsoDate } from '@domain/dates/period';
+import { formatCents } from '@domain/money/format-cents';
+import { centsToInput } from '@domain/money/parse-cents';
+import { movementKind, signedCents, type MovementKind } from '@domain/transactions/new-transaction';
+import {
+  canChangeAmount,
+  removalEffects,
+  type RemovalEffect,
+} from '@domain/transactions/transaction-removal';
 import type { CategoryOption } from '@domain/imports/import-batch';
 import type { TransactionRow } from '@domain/reports/transaction-row';
 import { TRANSACTION_TEXT_MAX } from '@domain/transactions/transaction-edit';
 import { dateToIso, isoToDate, provideEsDatepicker } from '@ui/dates/es-datepicker';
 import { CentsPipe } from '@ui/format/cents-pipe';
+import { fill } from '@ui/format/fill-text';
 import { IsoDatePipe } from '@ui/format/iso-date-pipe';
+import {
+  ConfirmDialog,
+  type ConfirmDetail,
+  type ConfirmDialogData,
+} from '@ui/confirm-dialog/confirm-dialog';
+import { AmountField } from './amount-field';
 
 export interface TransactionEditData {
   readonly row: TransactionRow;
@@ -28,16 +48,30 @@ export interface TransactionEditData {
   readonly categories: readonly CategoryOption[];
 }
 
+/** Cómo se cierra el diálogo; sin nada, no ha cambiado nada. */
+export type TransactionEditResult = 'guardado' | 'borrado';
+
 const t = TEXTS.transactions.edit;
+
+const EFFECT_ICONS: Readonly<Record<RemovalEffect, string>> = {
+  submovimientos: 'call_split',
+  devuelto: 'link',
+  devuelve: 'link',
+  traspaso: 'link',
+  cuota: 'event_repeat',
+  extracto: 'upload_file',
+};
 
 /**
  * Edición de un movimiento guardado (T5.2, ADR-0016): concepto, fecha imputada, subcategoría y
  * observaciones. Lo que viene del banco (importe, fecha original, cuenta y concepto original)
- * se enseña pero no se cambia. Se cierra con `true` si se ha guardado.
+ * se enseña pero no se cambia; en los añadidos a mano también se cambian el importe y la fecha
+ * original, que es la única. Desde aquí se borra, con confirmación (ADR-0045).
  */
 @Component({
   selector: 'app-transaction-edit-dialog',
   imports: [
+    AmountField,
     CentsPipe,
     FormField,
     FormRoot,
@@ -56,10 +90,13 @@ const t = TEXTS.transactions.edit;
 export class TransactionEditDialog {
   protected readonly texts = TEXTS;
   private readonly data = inject<TransactionEditData>(MAT_DIALOG_DATA);
-  private readonly dialogRef = inject<MatDialogRef<TransactionEditDialog, boolean>>(MatDialogRef);
+  private readonly dialogRef =
+    inject<MatDialogRef<TransactionEditDialog, TransactionEditResult>>(MatDialogRef);
+  private readonly dialog = inject(MatDialog);
   private readonly db = inject(DbService);
 
   protected readonly row = this.data.row;
+  protected readonly amountEditable = canChangeAmount(this.row);
 
   /** Las subcategorías; si el movimiento está en una principal (datos antiguos), también esa. */
   protected readonly categories: readonly CategoryOption[] =
@@ -68,7 +105,9 @@ export class TransactionEditDialog {
       ? this.data.categories
       : [{ id: this.row.categoryId, label: this.row.categoryName ?? '' }, ...this.data.categories];
 
-  private readonly model = signal({
+  protected readonly model = signal({
+    kind: movementKind(this.row.amountCents),
+    amount: centsToInput(Math.abs(this.row.amountCents)),
     description: this.row.description,
     bookedDate: this.row.bookedDate,
     categoryId: this.row.categoryId === null ? '' : String(this.row.categoryId),
@@ -81,6 +120,11 @@ export class TransactionEditDialog {
   protected readonly editForm = form(
     this.model,
     (path) => {
+      validate(path.amount, ({ value, valueOf }) =>
+        this.amountEditable && signedCents(valueOf(path.kind), value()) === null
+          ? { kind: 'amount', message: TEXTS.transactions.create.errors.amount }
+          : null,
+      );
       validate(path.description, ({ value }) => {
         const description = value().trim();
         if (description === '') return { kind: 'required', message: t.errors.description };
@@ -112,7 +156,13 @@ export class TransactionEditDialog {
   });
 
   /** La fecha imputada no es la original: se ofrece volver a ella. */
-  protected readonly dateMoved = computed(() => this.model().bookedDate !== this.row.opDate);
+  protected readonly dateMoved = computed(
+    () => !this.row.manual && this.model().bookedDate !== this.row.opDate,
+  );
+
+  protected setKind(kind: MovementKind): void {
+    this.editForm.kind().value.set(kind);
+  }
 
   /** Recoge la fecha elegida en el calendario o escrita a mano. */
   protected setDate(event: MatDatepickerInputEvent<Date>): void {
@@ -133,8 +183,55 @@ export class TransactionEditDialog {
     this.editForm.bookedDate().value.set(this.row.opDate);
   }
 
+  /** Pide confirmación, con lo que pasará con lo demás; si se cancela, se sigue editando. */
+  protected remove(): void {
+    this.error.set(null);
+    this.dialog
+      .open<ConfirmDialog, ConfirmDialogData, boolean>(ConfirmDialog, {
+        data: this.confirmation(),
+        role: 'alertdialog',
+        maxWidth: '480px',
+      })
+      .afterClosed()
+      .subscribe((confirmed) => {
+        if (confirmed) void this.confirmRemoval();
+      });
+  }
+
+  private confirmation(): ConfirmDialogData {
+    const texts = TEXTS.transactions.remove;
+    const details = removalEffects(this.row).map((effect): ConfirmDetail => ({
+      icon: EFFECT_ICONS[effect],
+      text: fill(texts.effects[effect], { installment: this.row.installment ?? '' }),
+    }));
+    return {
+      title: texts.question,
+      lines: [
+        fill(texts.what, {
+          description: this.row.description,
+          date: formatIsoDate(this.row.bookedDate),
+          amount: formatCents(this.row.amountCents),
+        }),
+      ],
+      details,
+      note: texts.irreversible,
+      confirm: texts.confirm,
+      cancel: t.cancel,
+    };
+  }
+
+  private async confirmRemoval(): Promise<void> {
+    try {
+      await this.db.deleteTransaction(this.row.id);
+    } catch {
+      this.error.set(TEXTS.transactions.remove.error);
+      return;
+    }
+    this.dialogRef.close('borrado');
+  }
+
   private async save(): Promise<TreeValidationResult> {
-    const { description, bookedDate, categoryId, note } = this.model();
+    const { kind, amount, description, bookedDate, categoryId, note } = this.model();
     this.error.set(null);
     try {
       await this.db.updateTransaction({
@@ -143,12 +240,13 @@ export class TransactionEditDialog {
         bookedDate,
         categoryId: categoryId === '' ? null : Number(categoryId),
         note,
+        amountCents: this.amountEditable ? signedCents(kind, amount) : null,
       });
     } catch {
       this.error.set(t.saveError);
       return undefined;
     }
-    this.dialogRef.close(true);
+    this.dialogRef.close('guardado');
     return undefined;
   }
 }

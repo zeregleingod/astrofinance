@@ -25,6 +25,7 @@ const row = (id: number, extra: Partial<TransactionRow> = {}): TransactionRow =>
   reimbursement: false,
   transfer: false,
   installment: null,
+  manual: false,
   originalDescription: null,
   categoryId: null,
   splits: [],

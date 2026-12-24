@@ -541,6 +541,41 @@ export const CA: Texts = {
     resizeHint:
       'Amb les fletxes canvia l’amplada de la columna; amb Inici, o amb doble clic a la vora, tornen les amplades de sempre.',
     widthsReset: 'Amplades de les columnes restablertes.',
+    manual: 'A mà',
+    create: {
+      open: 'Afegeix un moviment',
+      title: 'Moviment nou',
+      close: 'Tanca',
+      kind: 'Tipus de moviment',
+      expense: 'Despesa',
+      income: 'Ingrés',
+      description: 'Concepte',
+      notes: 'Observacions (opcional)',
+      account: 'S’afegeix a',
+      saveAndAnother: 'Desa i afegeix-ne un altre',
+      saved: 'S’ha afegit el moviment.',
+      savedOne: 'Afegit:',
+      saveError: 'No s’ha pogut afegir el moviment.',
+      errors: { amount: 'Escriu un import més gran que zero, per exemple 12,50.' },
+    },
+    remove: {
+      open: 'Esborra',
+      question: 'Vols esborrar aquest moviment?',
+      what: 'Esborraràs «{description}», del {date}, per {amount}.',
+      effects: {
+        submovimientos: 'Està dividit: els seus submoviments s’esborren amb ell.',
+        devuelto:
+          'Té devolucions vinculades. Aquests ingressos no s’esborren: només perden el vincle.',
+        devuelve: 'Retorna altres despeses. No s’esborren, però tornaran a comptar senceres.',
+        traspaso: 'És part d’un traspàs. El moviment de l’altre compte no s’esborra.',
+        cuota: 'Paga la quota {installment} d’un finançament, que tornarà a estar pendent.',
+        extracto: 'Ve d’un extracte. Si el tornes a importar, apareixerà un altre cop com a nou.',
+      },
+      irreversible: 'Aquesta acció no es pot desfer.',
+      confirm: 'Esborra el moviment',
+      done: 'S’ha esborrat el moviment.',
+      error: 'No s’ha pogut esborrar el moviment.',
+    },
     edit: {
       open: 'Edita el moviment',
       actions: 'Accions',
@@ -550,6 +585,8 @@ export const CA: Texts = {
       restoreDate: 'Fes servir la data original',
       dateHint:
         'El moviment compta en el mes d’aquesta data. Canvia-la si pertany a un altre mes, per exemple un Bizum que retorna una despesa del mes anterior.',
+      amountInUse:
+        'L’import no es pot canviar perquè el moviment està dividit, vinculat o paga una quota.',
       cancel: 'Cancel·la',
       save: 'Desa',
       saved: 'S’ha desat el moviment.',
@@ -704,6 +741,43 @@ export const CA: Texts = {
     viewTransactions: 'Mostra els moviments',
     another: 'Importa un altre extracte',
     saveError: 'No s’han pogut desar els moviments. No s’ha desat res.',
+    history: {
+      title: 'Importacions anteriors',
+      intro:
+        'De {account}. Si et vas equivocar de fitxer o de compte, desfés la importació i se n’esborraran els moviments.',
+      file: 'Fitxer',
+      importedOn: 'Importat el',
+      period: 'Moviments de',
+      saved: 'Desats',
+      actions: 'Accions',
+      undo: 'Desfés',
+      undone: 'Desfeta',
+      emptied: 'Sense moviments',
+      question: 'Vols desfer aquesta importació?',
+      deleted: {
+        one: 'S’esborrarà el moviment desat a {account} des de {file}.',
+        many: 'S’esborraran els {count} moviments desats a {account} des de {file}.',
+      },
+      edited: {
+        one: '1 l’has canviat després d’importar-lo: perdràs aquests canvis.',
+        many: '{count} els has canviat després d’importar-los: perdràs aquests canvis.',
+      },
+      linked: {
+        one: '1 està vinculat amb moviments que no són d’aquesta importació: es treu el vincle, els altres es queden.',
+        many: '{count} estan vinculats amb moviments que no són d’aquesta importació: es treu el vincle, els altres es queden.',
+      },
+      installments: {
+        one: '1 paga la quota d’un finançament, que tornarà a estar pendent.',
+        many: '{count} paguen quotes de finançaments, que tornaran a estar pendents.',
+      },
+      note: 'Les regles i les categories no es toquen. Podràs tornar a importar el fitxer quan vulguis.',
+      confirm: 'Desfés i esborra’n {count}',
+      done: {
+        one: 'Importació desfeta. S’ha esborrat 1 moviment.',
+        many: 'Importació desfeta. S’han esborrat {count} moviments.',
+      },
+      undoError: 'No s’ha pogut desfer la importació. No s’ha esborrat res.',
+    },
     errors: {
       'formato-desconocido':
         'No es reconeix el format del fitxer. Comprova que és l’extracte d’un banc admès.',

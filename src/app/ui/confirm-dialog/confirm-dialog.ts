@@ -1,11 +1,22 @@
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+
+/** Una consecuencia de lo que se confirma, con su icono. */
+export interface ConfirmDetail {
+  readonly icon: string;
+  readonly text: string;
+}
 
 export interface ConfirmDialogData {
   readonly title: string;
   /** Un párrafo por línea. */
   readonly lines: readonly string[];
+  /** Las consecuencias, en una lista después de los párrafos. */
+  readonly details?: readonly ConfirmDetail[];
+  /** Una última aclaración, en gris. */
+  readonly note?: string;
   readonly confirm: string;
   readonly cancel: string;
 }
@@ -16,12 +27,25 @@ export interface ConfirmDialogData {
  */
 @Component({
   selector: 'app-confirm-dialog',
-  imports: [MatButtonModule, MatDialogModule],
+  imports: [MatButtonModule, MatDialogModule, MatIconModule],
   template: `
     <h2 mat-dialog-title>{{ data.title }}</h2>
     <mat-dialog-content>
       @for (line of data.lines; track line) {
         <p>{{ line }}</p>
+      }
+      @if (data.details?.length) {
+        <ul>
+          @for (detail of data.details; track detail.text) {
+            <li>
+              <mat-icon [fontIcon]="detail.icon" aria-hidden="true" />
+              <span>{{ detail.text }}</span>
+            </li>
+          }
+        </ul>
+      }
+      @if (data.note) {
+        <p class="note">{{ data.note }}</p>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -40,6 +64,37 @@ export interface ConfirmDialogData {
       &:last-child {
         margin-bottom: 0;
       }
+    }
+
+    p,
+    li {
+      overflow-wrap: anywhere;
+    }
+
+    ul {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0 0 12px;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      display: flex;
+      gap: 10px;
+      font: var(--mat-sys-body-medium);
+    }
+
+    li mat-icon {
+      flex: none;
+      width: 20px;
+      height: 20px;
+      font-size: 20px;
+    }
+
+    .note {
+      font: var(--mat-sys-body-medium);
     }
 
     .confirm {

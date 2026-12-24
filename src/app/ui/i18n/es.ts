@@ -561,6 +561,43 @@ export const ES = {
     resizeHint:
       'Con las flechas cambia el ancho de la columna; con Inicio, o con doble clic en el borde, vuelven los anchos de siempre.',
     widthsReset: 'Anchos de las columnas restablecidos.',
+    manual: 'A mano',
+    create: {
+      open: 'Añadir movimiento',
+      title: 'Nuevo movimiento',
+      close: 'Cerrar',
+      kind: 'Tipo de movimiento',
+      expense: 'Gasto',
+      income: 'Ingreso',
+      description: 'Concepto',
+      notes: 'Observaciones (opcional)',
+      /** Le sigue el nombre de la cuenta. */
+      account: 'Se añade a',
+      saveAndAnother: 'Guardar y añadir otro',
+      saved: 'Movimiento añadido.',
+      /** Le sigue el concepto del que se acaba de guardar. */
+      savedOne: 'Añadido:',
+      saveError: 'No se ha podido añadir el movimiento.',
+      errors: { amount: 'Escribe un importe mayor que cero, por ejemplo 12,50.' },
+    },
+    remove: {
+      open: 'Borrar',
+      question: '¿Borrar este movimiento?',
+      what: 'Vas a borrar «{description}», del {date}, por {amount}.',
+      effects: {
+        submovimientos: 'Está dividido: sus submovimientos se borran con él.',
+        devuelto:
+          'Tiene devoluciones vinculadas. Esos ingresos no se borran: solo pierden el vínculo.',
+        devuelve: 'Devuelve otros gastos. No se borran, pero volverán a contar enteros.',
+        traspaso: 'Es parte de un traspaso. El movimiento de la otra cuenta no se borra.',
+        cuota: 'Paga la cuota {installment} de una financiación, que volverá a estar pendiente.',
+        extracto: 'Viene de un extracto. Si vuelves a importarlo, aparecerá otra vez como nuevo.',
+      },
+      irreversible: 'Esta acción no se puede deshacer.',
+      confirm: 'Borrar movimiento',
+      done: 'Movimiento borrado.',
+      error: 'No se ha podido borrar el movimiento.',
+    },
     edit: {
       open: 'Editar movimiento',
       actions: 'Acciones',
@@ -570,6 +607,8 @@ export const ES = {
       restoreDate: 'Usar la fecha original',
       dateHint:
         'El movimiento cuenta en el mes de esta fecha. Cámbiala si pertenece a otro mes, por ejemplo un Bizum que devuelve un gasto del mes anterior.',
+      amountInUse:
+        'El importe no se puede cambiar porque el movimiento está dividido, vinculado o paga una cuota.',
       cancel: 'Cancelar',
       save: 'Guardar',
       saved: 'Movimiento guardado.',
@@ -729,6 +768,44 @@ export const ES = {
     viewTransactions: 'Ver los movimientos',
     another: 'Importar otro extracto',
     saveError: 'No se han podido guardar los movimientos. No se ha guardado nada.',
+    /** Las importaciones ya guardadas de la cuenta (ADR-0045). */
+    history: {
+      title: 'Importaciones anteriores',
+      intro:
+        'De {account}. Si te equivocaste de fichero o de cuenta, deshaz la importación y se borrarán sus movimientos.',
+      file: 'Fichero',
+      importedOn: 'Importado el',
+      period: 'Movimientos de',
+      saved: 'Guardados',
+      actions: 'Acciones',
+      undo: 'Deshacer',
+      undone: 'Deshecha',
+      emptied: 'Sin movimientos',
+      question: '¿Deshacer esta importación?',
+      deleted: {
+        one: 'Se borrará el movimiento guardado en {account} desde {file}.',
+        many: 'Se borrarán los {count} movimientos guardados en {account} desde {file}.',
+      },
+      edited: {
+        one: '1 lo has cambiado después de importarlo: perderás esos cambios.',
+        many: '{count} los has cambiado después de importarlos: perderás esos cambios.',
+      },
+      linked: {
+        one: '1 está vinculado con movimientos que no son de esta importación: se quita el vínculo, los otros se quedan.',
+        many: '{count} están vinculados con movimientos que no son de esta importación: se quita el vínculo, los otros se quedan.',
+      },
+      installments: {
+        one: '1 paga la cuota de una financiación, que volverá a estar pendiente.',
+        many: '{count} pagan cuotas de financiaciones, que volverán a estar pendientes.',
+      },
+      note: 'Las reglas y las categorías no se tocan. Podrás volver a importar el fichero cuando quieras.',
+      confirm: 'Deshacer y borrar {count}',
+      done: {
+        one: 'Importación deshecha. Se ha borrado 1 movimiento.',
+        many: 'Importación deshecha. Se han borrado {count} movimientos.',
+      },
+      undoError: 'No se ha podido deshacer la importación. No se ha borrado nada.',
+    },
     errors: {
       'formato-desconocido':
         'No se reconoce el formato del fichero. Comprueba que es el extracto de un banco admitido.',

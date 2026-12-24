@@ -1,11 +1,19 @@
 import sqlite3InitModule, { type Database, type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
+import type { NewTransaction } from '@domain/transactions/new-transaction';
 import type { TransactionEdit } from '@domain/transactions/transaction-edit';
 import { migrate } from '../migrate';
 import { MIGRATIONS } from '../migrations';
 import { categoryTemplateStatements } from '../seeds/category-template';
 import { wrapDatabase, type SqlDb } from '../sql-db';
 import { allTransactions } from './reports';
-import { transactionEditParam, updateTransaction } from './transactions';
+import {
+  createTransaction,
+  deleteTransaction,
+  newTransactionParam,
+  transactionEditParam,
+  transactionIdParam,
+  updateTransaction,
+} from './transactions';
 
 describe('edición de movimientos', () => {
   let sqlite3: Sqlite3Static;
@@ -147,7 +155,7 @@ describe('edición de movimientos', () => {
   describe('validación de parámetros', () => {
     it('acepta un cambio bien formado', () => {
       expect(transactionEditParam({ ...edit({ categoryId: 3, note: 'x' }), sobra: 1 })).toEqual(
-        edit({ categoryId: 3, note: 'x' }),
+        edit({ categoryId: 3, note: 'x', amountCents: null }),
       );
       expect(transactionEditParam({ id: 1, description: 'A', bookedDate: '2026-01-01' })).toEqual({
         id: 1,
@@ -155,6 +163,7 @@ describe('edición de movimientos', () => {
         bookedDate: '2026-01-01',
         categoryId: null,
         note: null,
+        amountCents: null,
       });
     });
 
@@ -169,5 +178,160 @@ describe('edición de movimientos', () => {
     ])('rechaza un cambio con %s', (_name, params) => {
       expect(() => transactionEditParam(params)).toThrow(RangeError);
     });
+  });
+
+  describe('movimientos a mano', () => {
+    const movement = (extra: Partial<NewTransaction> = {}): NewTransaction => ({
+      accountId: 1,
+      date: '2026-09-12',
+      amountCents: -120,
+      description: ' Café ',
+      categoryId: category('Ocio'),
+      categorySource: 'manual',
+      ruleId: null,
+      note: '  ',
+      ...extra,
+    });
+    const row = (id: number) => allTransactions(db).find((tx) => tx.id === id);
+
+    it('se añaden en la cuenta, sin concepto del banco y marcados como hechos a mano', () => {
+      const id = createTransaction(db, movement());
+
+      expect(row(id)).toMatchObject({
+        manual: true,
+        description: 'Café',
+        originalDescription: null,
+        opDate: '2026-09-12',
+        bookedDate: '2026-09-12',
+        amountCents: -120,
+        note: null,
+        accountName: 'Cuenta',
+        subcategoryName: 'Ocio',
+      });
+      expect(row(1)?.manual).toBe(false);
+    });
+
+    it('conservan la regla que propuso la categoría, si todavía existe', () => {
+      const proposed = { categorySource: 'regla', ruleId: 1 } as const;
+      const id = createTransaction(db, movement(proposed));
+      const source = 'SELECT category_source, rule_id FROM transactions WHERE id = ?';
+      expect(db.rows(source, [id])).toEqual([{ category_source: 'regla', rule_id: 1 }]);
+
+      const orphan = createTransaction(db, movement({ ...proposed, ruleId: 99 }));
+      expect(db.rows(source, [orphan])).toEqual([{ category_source: 'regla', rule_id: null }]);
+    });
+
+    it('no se añaden con datos que no valen, en otra cuenta ni en una categoría principal', () => {
+      for (const extra of [
+        { amountCents: 0 },
+        { description: ' ' },
+        { accountId: 9 },
+        { categoryId: group('Variables') },
+      ]) {
+        expect(() => createTransaction(db, movement(extra))).toThrow(RangeError);
+      }
+      expect(db.value('SELECT count(*) FROM transactions')).toBe(1);
+    });
+
+    it('al editarlos cambian el importe y su única fecha', () => {
+      const id = createTransaction(db, movement());
+      updateTransaction(db, edit({ id, bookedDate: '2026-10-02', amountCents: 300 }));
+      expect(row(id)).toMatchObject({
+        opDate: '2026-10-02',
+        bookedDate: '2026-10-02',
+        dateChanged: false,
+        period: '2026-10',
+        amountCents: 300,
+      });
+    });
+
+    it('el importe no cambia en los importados ni si algo cuadra con él', () => {
+      expect(() => updateTransaction(db, edit({ amountCents: -1 }))).toThrow(/amountCents/);
+      const id = createTransaction(db, movement());
+      db.run(
+        `INSERT INTO transaction_splits (transaction_id, description, amount_cents)
+         VALUES (?, 'Parte', -20)`,
+        [id],
+      );
+      expect(() => updateTransaction(db, edit({ id, amountCents: -10 }))).toThrow(/amountCents/);
+      expect(() => updateTransaction(db, edit({ id, amountCents: -120 }))).not.toThrow();
+      expect(row(id)?.amountCents).toBe(-120);
+    });
+  });
+
+  describe('borrar', () => {
+    it('quita el movimiento y sus vínculos; el vinculado se queda y la cuota queda pendiente', () => {
+      const income = createTransaction(db, {
+        accountId: 1,
+        date: '2026-09-12',
+        amountCents: 2000,
+        description: 'Bizum',
+        categoryId: null,
+        categorySource: 'ninguna',
+        ruleId: null,
+        note: null,
+      });
+      db.run(
+        `INSERT INTO reimbursements (expense_tx_id, reimbursement_tx_id, amount_cents)
+         VALUES (1, ?, 2000)`,
+        [income],
+      );
+      db.run(
+        `INSERT INTO loans (id, name, kind, installment_cents, installments_total, first_due_date)
+         VALUES (1, 'Sofá', 'financiacion', 4520, 10, '2026-09-10')`,
+      );
+      db.run(
+        `INSERT INTO loan_installments (loan_id, number, due_date, amount_cents, transaction_id)
+         VALUES (1, 1, '2026-09-10', 4520, 1)`,
+      );
+
+      deleteTransaction(db, 1);
+
+      expect(allTransactions(db)).toHaveLength(1);
+      expect(allTransactions(db)[0]).toMatchObject({ id: income, links: [], reimbursement: false });
+      expect(db.rows('SELECT transaction_id, paid_off_book FROM loan_installments')).toEqual([
+        { transaction_id: null, paid_off_book: 0 },
+      ]);
+      expect(db.rows('PRAGMA foreign_key_check')).toEqual([]);
+    });
+
+    it('avisa si el movimiento ya no existe', () => {
+      expect(() => deleteTransaction(db, 99)).toThrow(RangeError);
+    });
+  });
+
+  it('comprueba la forma de lo que llega del otro hilo', () => {
+    const valid = {
+      accountId: 1,
+      date: '2026-09-12',
+      amountCents: -1,
+      description: 'Café',
+      categorySource: 'ninguna',
+    };
+    expect(newTransactionParam(valid)).toEqual({
+      ...valid,
+      categoryId: null,
+      ruleId: null,
+      note: null,
+    });
+    for (const wrong of [
+      { accountId: 0 },
+      { date: '12/09/2026' },
+      { amountCents: '1' },
+      { description: 3 },
+      { categoryId: 'x' },
+      { categorySource: 'otra' },
+      { ruleId: -1 },
+      { note: 5 },
+    ]) {
+      expect(() => newTransactionParam({ ...valid, ...wrong })).toThrow(RangeError);
+    }
+    expect(() => newTransactionParam(null)).toThrow(RangeError);
+    expect(transactionIdParam({ id: 4 })).toBe(4);
+    expect(() => transactionIdParam({ id: 0 })).toThrow(RangeError);
+    expect(() => transactionIdParam(null)).toThrow(RangeError);
+    const change = { id: 1, description: 'x', bookedDate: '2026-09-12' };
+    expect(transactionEditParam({ ...change, amountCents: -5 }).amountCents).toBe(-5);
+    expect(() => transactionEditParam({ ...change, amountCents: 'x' })).toThrow(RangeError);
   });
 });

@@ -56,6 +56,8 @@ export interface TransactionLink {
 /** Movimiento listo para mostrarse en la lista de movimientos. */
 export interface TransactionRow {
   readonly id: number;
+  /** Añadido a mano; si no, viene de un extracto (ADR-0045). */
+  readonly manual: boolean;
   /** Fecha original del movimiento (la del banco o la de alta). */
   readonly opDate: string;
   /** Fecha imputada: la que fija el usuario o, si no la ha cambiado, la original. */

@@ -8,6 +8,7 @@ import type {
   ImportRowInput,
 } from '@domain/imports/import-batch';
 import { AccountError } from '@domain/accounts/account';
+import type { ImportRecord, ImportUndoPreview } from '@domain/imports/import-record';
 import type { SqlDb } from '../sql-db';
 import { LOCALIZED_CATEGORIES, type CategoryLanguage } from './category-names';
 
@@ -163,6 +164,100 @@ function linkRefunds(
       [expenseId, refundId, amount],
     );
   });
+}
+
+/** Las importaciones de una cuenta, la más reciente primero (ADR-0045). */
+export function listImports(db: SqlDb, accountId: number): ImportRecord[] {
+  return db
+    .rows(
+      `SELECT b.id, b.file_name, b.imported_at, b.date_from, b.date_to, b.rows_new, b.status,
+              (SELECT count(*) FROM transactions t WHERE t.import_batch_id = b.id) AS remaining
+       FROM import_batches b
+       WHERE b.account_id = ?
+       ORDER BY b.imported_at DESC, b.id DESC`,
+      [accountId],
+    )
+    .map((row) => ({
+      id: Number(row['id']),
+      fileName: String(row['file_name']),
+      importedAt: String(row['imported_at']),
+      dateFrom: String(row['date_from']),
+      dateTo: String(row['date_to']),
+      saved: Number(row['rows_new']),
+      remaining: Number(row['remaining']),
+      undone: row['status'] === 'revertido',
+    }));
+}
+
+/** Lo que se borrará y lo que se verá afectado al deshacer una importación. */
+export function importUndoPreview(db: SqlDb, batchId: number): ImportUndoPreview {
+  requireConfirmedBatch(db, batchId);
+  const [row] = db.rows(
+    `WITH batch AS (SELECT id, created_at, updated_at FROM transactions WHERE import_batch_id = ?),
+     pairs (a, b) AS (
+       SELECT coalesce(r.expense_tx_id, s.transaction_id), r.reimbursement_tx_id
+       FROM reimbursements r LEFT JOIN transaction_splits s ON s.id = r.expense_split_id
+       WHERE r.category_id IS NULL
+       UNION ALL
+       SELECT outgoing_tx_id, incoming_tx_id FROM transfers
+     )
+     SELECT (SELECT count(*) FROM batch) AS movements,
+            (SELECT count(*) FROM batch
+             WHERE updated_at <> created_at
+                OR id IN (SELECT transaction_id FROM transaction_splits)) AS edited,
+            (SELECT count(*) FROM batch
+             WHERE id IN (SELECT a FROM pairs WHERE b NOT IN (SELECT id FROM batch))
+                OR id IN (SELECT b FROM pairs WHERE a NOT IN (SELECT id FROM batch))) AS linked,
+            (SELECT count(*) FROM loan_installments
+             WHERE transaction_id IN (SELECT id FROM batch)) AS installments`,
+    [batchId],
+  );
+  return {
+    movements: Number(row?.['movements']),
+    edited: Number(row?.['edited']),
+    linked: Number(row?.['linked']),
+    installments: Number(row?.['installments']),
+  };
+}
+
+/**
+ * Deshace una importación (ADR-0045): borra los movimientos que siguen guardados de ella, entero
+ * o nada, y la deja marcada como deshecha. Devuelve cuántos ha borrado. Si a la cuenta no le
+ * queda ninguna otra, olvida lo que tomó de los extractos (final del IBAN y saldo inicial): el
+ * próximo se los vuelve a dar.
+ */
+export function undoImport(db: SqlDb, batchId: number): number {
+  return db.transaction(() => {
+    const accountId = requireConfirmedBatch(db, batchId);
+    const deleted = Number(
+      db.value('SELECT count(*) FROM transactions WHERE import_batch_id = ?', [batchId]),
+    );
+    db.run('DELETE FROM transactions WHERE import_batch_id = ?', [batchId]);
+    db.run(`UPDATE import_batches SET status = 'revertido' WHERE id = ?`, [batchId]);
+    db.run(
+      `UPDATE accounts SET iban_last4 = NULL, opening_balance_cents = 0, opening_date = NULL
+       WHERE id = ?1 AND NOT EXISTS (SELECT 1 FROM import_batches
+                                     WHERE account_id = ?1 AND status = 'confirmado')`,
+      [accountId],
+    );
+    return deleted;
+  });
+}
+
+/** La cuenta de una importación que existe y no se ha deshecho ya. */
+function requireConfirmedBatch(db: SqlDb, id: number): number {
+  const accountId = db.value(
+    `SELECT account_id FROM import_batches WHERE id = ? AND status = 'confirmado'`,
+    [id],
+  );
+  if (accountId === undefined) throw invalid('batchId');
+  return Number(accountId);
+}
+
+export function batchIdParam(params: unknown): number {
+  const id = record(params)['batchId'];
+  if (!isId(id)) throw invalid('batchId');
+  return id as number;
 }
 
 interface Account {

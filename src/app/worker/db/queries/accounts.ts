@@ -58,12 +58,16 @@ export function updateAccount(db: SqlDb, update: AccountUpdate): undefined {
   });
 }
 
-/** Elimina la cuenta, solo si no tiene nada: ni movimientos ni extractos importados. */
+/**
+ * Elimina la cuenta, solo si no tiene movimientos. Lo que queda de sus importaciones deshechas o
+ * vaciadas (ADR-0045) se va con ella.
+ */
 export function deleteAccount(db: SqlDb, id: number): undefined {
   return db.transaction(() => {
     requireAccount(db, id);
     if (inUse(db, id)) throw new AccountError('cuenta-con-movimientos');
     try {
+      db.run('DELETE FROM import_batches WHERE account_id = ?', [id]);
       db.run('DELETE FROM accounts WHERE id = ?', [id]);
     } catch {
       // Otra tabla (préstamos, recibos) la usa: la clave ajena lo impide.
@@ -75,11 +79,8 @@ export function deleteAccount(db: SqlDb, id: number): undefined {
 
 function inUse(db: SqlDb, id: number): boolean {
   return (
-    db.value(
-      `SELECT 1 WHERE EXISTS (SELECT 1 FROM transactions WHERE account_id = ?)
-                   OR EXISTS (SELECT 1 FROM import_batches WHERE account_id = ?)`,
-      [id, id],
-    ) !== undefined
+    db.value('SELECT 1 WHERE EXISTS (SELECT 1 FROM transactions WHERE account_id = ?)', [id]) !==
+    undefined
   );
 }
 

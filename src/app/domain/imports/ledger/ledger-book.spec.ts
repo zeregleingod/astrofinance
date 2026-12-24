@@ -78,6 +78,7 @@ function tx(
     reimbursement: false,
     transfer: false,
     installment: null,
+    manual: false,
     originalDescription: null,
     categoryId: null,
     splits: [],

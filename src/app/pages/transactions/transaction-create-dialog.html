@@ -1,0 +1,146 @@
+@let t = texts.transactions.create;
+<div class="heading">
+  @if (data.fullScreen) {
+    <button mat-icon-button type="button" mat-dialog-close [attr.aria-label]="t.close">
+      <mat-icon fontIcon="close" aria-hidden="true" />
+    </button>
+  }
+  <h2 mat-dialog-title>{{ t.title }}</h2>
+</div>
+
+<form [formRoot]="newForm">
+  <mat-dialog-content>
+    <p class="added" role="status">
+      @if (added(); as description) {
+        <mat-icon fontIcon="check_circle" aria-hidden="true" />
+        {{ t.savedOne }} {{ description }}
+      }
+    </p>
+
+    <app-amount-field
+      [kind]="model().kind"
+      [field]="newForm.amount"
+      [showError]="message(newForm.amount) !== null"
+      (kindChange)="setKind($event)"
+    />
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ texts.transactions.bookedDate }}</mat-label>
+      <input
+        matInput
+        autocomplete="off"
+        [matDatepicker]="picker"
+        [value]="dateValue()"
+        [placeholder]="texts.transactions.filters.datePlaceholder"
+        [attr.aria-invalid]="newForm.date().invalid()"
+        [attr.aria-describedby]="newForm.date().invalid() ? 'create-date-error' : null"
+        (dateInput)="setDate($event)"
+        (dateChange)="setDate($event)"
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-datepicker #picker />
+    </mat-form-field>
+    @if (newForm.date().invalid()) {
+      <p id="create-date-error" class="alert">{{ texts.transactions.edit.errors.date }}</p>
+    }
+
+    @let descriptionError = message(newForm.description);
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ t.description }}</mat-label>
+      <input
+        matInput
+        autocomplete="off"
+        [formField]="newForm.description"
+        [attr.aria-invalid]="descriptionError !== null"
+        [attr.aria-describedby]="descriptionError ? 'create-description-error' : null"
+      />
+    </mat-form-field>
+    @if (descriptionError) {
+      <p id="create-description-error" class="alert">{{ descriptionError }}</p>
+    }
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ texts.transactions.category }}</mat-label>
+      <select
+        matNativeControl
+        aria-describedby="create-category-hint"
+        [formField]="newForm.categoryId"
+        (change)="chooseCategory()"
+      >
+        <option value="">{{ texts.dashboard.uncategorized }}</option>
+        @for (option of data.categories; track option.id) {
+          <option [value]="option.id">{{ option.label }}</option>
+        }
+      </select>
+    </mat-form-field>
+    <p id="create-category-hint" class="hint" role="status">
+      @if (suggestion(); as proposed) {
+        {{
+          proposed.source === 'regla'
+            ? texts.imports.suggestionRule
+            : texts.imports.suggestionHistory
+        }}
+      }
+    </p>
+
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <mat-label>{{ t.notes }}</mat-label>
+      <textarea
+        matInput
+        rows="2"
+        [formField]="newForm.note"
+        [attr.aria-invalid]="newForm.note().invalid()"
+        [attr.aria-describedby]="newForm.note().invalid() ? 'create-note-error' : null"
+      ></textarea>
+    </mat-form-field>
+    @if (newForm.note().invalid()) {
+      <p id="create-note-error" class="alert">{{ texts.transactions.edit.errors.tooLong }}</p>
+    }
+
+    <p class="account">
+      <mat-icon fontIcon="account_balance" aria-hidden="true" />
+      <span
+        >{{ t.account }} <strong>{{ data.account.name }}</strong></span
+      >
+    </p>
+
+    @if (error(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+  </mat-dialog-content>
+
+  <!-- El orden de los botones en pantalla y con el tabulador es el mismo. -->
+  <mat-dialog-actions align="end">
+    @if (data.fullScreen) {
+      <ng-container [ngTemplateOutlet]="save" />
+      <button
+        mat-button
+        type="button"
+        [disabled]="newForm().submitting()"
+        (click)="saveAndAddAnother()"
+      >
+        {{ t.saveAndAnother }}
+      </button>
+    } @else {
+      <button mat-button type="button" mat-dialog-close>
+        {{ texts.transactions.edit.cancel }}
+      </button>
+      <button
+        mat-stroked-button
+        type="button"
+        [disabled]="newForm().submitting()"
+        (click)="saveAndAddAnother()"
+      >
+        {{ t.saveAndAnother }}
+      </button>
+      <ng-container [ngTemplateOutlet]="save" />
+    }
+  </mat-dialog-actions>
+
+  <ng-template #save>
+    <button mat-flat-button type="submit" [disabled]="newForm().submitting()">
+      <mat-icon fontIcon="save" aria-hidden="true" />
+      {{ texts.transactions.edit.save }}
+    </button>
+  </ng-template>
+</form>

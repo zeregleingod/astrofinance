@@ -38,6 +38,8 @@ import type {
   CategorySuggestion,
   SuggestionRequest,
 } from '@domain/suggestions/category-suggestion';
+import type { ImportRecord, ImportUndoPreview } from '@domain/imports/import-record';
+import type { NewTransaction } from '@domain/transactions/new-transaction';
 import type { TransactionEdit } from '@domain/transactions/transaction-edit';
 import type { ExpenseRefundOptions, ExpenseRefunds } from '@domain/transactions/refund';
 import type { TransactionSplits } from '@domain/transactions/transaction-split';
@@ -344,6 +346,19 @@ export class DbService {
     this.dataChanged();
   }
 
+  /** Añade un movimiento a mano y avisa de que hay datos nuevos (ADR-0045). */
+  async createTransaction(movement: NewTransaction): Promise<number> {
+    const id = await this.call((c) => c.call('createTransaction', movement));
+    this.dataChanged();
+    return id;
+  }
+
+  /** Borra un movimiento y avisa de que hay datos nuevos. */
+  async deleteTransaction(id: number): Promise<void> {
+    await this.call((c) => c.call('deleteTransaction', { id }));
+    this.dataChanged();
+  }
+
   /** Guarda los submovimientos de un movimiento y avisa de que hay datos nuevos. */
   async saveSplits(splits: TransactionSplits): Promise<void> {
     await this.call((c) => c.call('saveSplits', splits));
@@ -524,6 +539,24 @@ export class DbService {
     );
     if (result.inserted > 0) this.dataChanged();
     return result;
+  }
+
+  /** Las importaciones de una cuenta, la más reciente primero (ADR-0045). */
+  imports(accountId: number, signal?: AbortSignal): Promise<readonly ImportRecord[]> {
+    return this.call((c) => c.call('imports', { accountId }, { signal }));
+  }
+
+  importUndoPreview(batchId: number): Promise<ImportUndoPreview> {
+    return this.call((c) => c.call('importUndoPreview', { batchId }));
+  }
+
+  /** Deshace una importación, avisa de que hay datos nuevos y devuelve cuántos ha borrado. */
+  async undoImport(batchId: number): Promise<number> {
+    const deleted = await this.call((c) =>
+      c.call('undoImport', { batchId }, { timeoutMs: OPEN_TIMEOUT_MS }),
+    );
+    this.dataChanged();
+    return deleted;
   }
 
   /** La categoría que se eligió para cada bloque del libro de gastos (ADR-0037). */

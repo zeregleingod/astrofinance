@@ -960,6 +960,202 @@ describe('TransactionsPage', () => {
     });
   });
 
+  describe('añadir y borrar a mano', () => {
+    const dialogs = () => [...document.querySelectorAll('mat-dialog-container')];
+    const top = () => dialogs().at(-1);
+    const button = (name: string) => {
+      const found = [...(top()?.querySelectorAll<HTMLButtonElement>('button') ?? [])].find((b) =>
+        text(b)?.endsWith(name),
+      );
+      if (!found) throw new Error(`Sin botón ${name}`);
+      return found;
+    };
+    const field = (label: string) => {
+      const control = [...(top()?.querySelectorAll('mat-form-field') ?? [])]
+        .find((f) => text(f.querySelector('mat-label')) === label)
+        ?.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+          'input, select, textarea',
+        );
+      if (!control) throw new Error(`Sin campo ${label}`);
+      return control;
+    };
+    const type = (label: string, value: string) => {
+      const control = field(label);
+      control.value = value;
+      control.dispatchEvent(new Event('input', { bubbles: true }));
+      control.dispatchEvent(new Event('change', { bubbles: true }));
+    };
+
+    async function openPage(compact = false) {
+      const page = await setup(true, compact);
+      const settled = async (assertion: () => void) => {
+        await vi.waitFor(
+          async () => {
+            await page.fixture.whenStable();
+            assertion();
+          },
+          { timeout: 5000 },
+        );
+      };
+      const stored = async (description: string) =>
+        (await TestBed.inject(DbService).allTransactions(1)).filter(
+          (tx) => tx.description === description,
+        );
+      const add = async () => {
+        page.element.querySelector<HTMLButtonElement>('button.add')?.click();
+        await settled(() => expect(text(top()?.querySelector('h2'))).toBe('Nuevo movimiento'));
+      };
+      const edit = async (description: string) => {
+        await settled(() =>
+          expect(page.rows().some((r) => text(r)?.includes(description))).toBe(true),
+        );
+        page
+          .rows()
+          .find((r) => text(r)?.includes(description))
+          ?.querySelector<HTMLButtonElement>('button.edit')
+          ?.click();
+        await settled(() => expect(text(top()?.querySelector('h2'))).toBe('Editar movimiento'));
+      };
+      return { ...page, settled, stored, add, edit };
+    }
+
+    it('añade un gasto con la categoría que se propone y lo marca como hecho a mano', async () => {
+      const { rows, settled, stored, add } = await openPage();
+      await add();
+      expect(text(top())).toContain('Se añade a Cuenta principal');
+
+      type('Importe', '45');
+      type('Concepto', 'Gasolinera Demo');
+      await settled(() => expect((field('Categoría') as HTMLSelectElement).value).not.toBe(''));
+      expect(text(top())).toMatch(/Propuesta por una regla|Sugerida por movimientos parecidos/);
+      type('Fecha', '27/12/2026');
+      type('Concepto', 'Gasolinera Demo del pueblo');
+      await settled(() => expect((field('Categoría') as HTMLSelectElement).value).not.toBe(''));
+      button('Guardar').click();
+      await settled(() => expect(dialogs()).toHaveLength(0));
+
+      const [saved] = await stored('Gasolinera Demo del pueblo');
+      expect(saved).toMatchObject({ manual: true, amountCents: -4500, opDate: '2026-12-27' });
+      await settled(() => {
+        const row = rows().find((r) => text(r)?.includes('Gasolinera Demo del pueblo'));
+        expect(text(row?.querySelector('td.description .badge'))).toBe('A mano');
+      });
+      expect(rows().filter((r) => text(r)?.includes('A mano'))).toHaveLength(1);
+    });
+
+    it('la categoría que elige el usuario no la cambia ninguna propuesta', async () => {
+      const { settled, stored, add } = await openPage();
+      await add();
+      const category = field('Categoría') as HTMLSelectElement;
+      const leisure = [...category.options].find((o) => text(o) === 'Variables › Ocio');
+      type('Importe', '10');
+      type('Categoría', leisure?.value ?? '');
+      type('Concepto', 'Gasolinera Demo');
+      type('Observaciones (opcional)', 'Peaje');
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      expect(category.value).toBe(leisure?.value);
+      button('Guardar').click();
+      await settled(() => expect(dialogs()).toHaveLength(0));
+      expect((await stored('Gasolinera Demo')).find((tx) => tx.manual)).toMatchObject({
+        subcategoryName: 'Ocio',
+        note: 'Peaje',
+      });
+    });
+
+    it('no guarda sin importe ni concepto y dice qué falta', async () => {
+      const { settled, add } = await openPage();
+      const version = TestBed.inject(DbService).dataVersion();
+      await add();
+      expect(top()?.querySelector('.alert')).toBeNull();
+
+      button('Guardar').click();
+      await settled(() => {
+        expect(text(top())).toContain('Escribe un importe mayor que cero');
+        expect(text(top())).toContain('Escribe un concepto.');
+      });
+      type('Fecha', '31/13/2026');
+      await settled(() => expect(text(top())).toContain('dd/mm/aaaa'));
+      button('Cancelar').click();
+      await settled(() => expect(dialogs()).toHaveLength(0));
+      expect(TestBed.inject(DbService).dataVersion()).toBe(version);
+    });
+
+    it('«Guardar y añadir otro» sigue abierto, con el mismo tipo y la misma fecha', async () => {
+      const { settled, stored, add } = await openPage(true);
+      await add();
+      [...(top()?.querySelectorAll<HTMLButtonElement>('mat-button-toggle button') ?? [])]
+        .find((b) => text(b) === 'Ingreso')
+        ?.click();
+      type('Fecha', '20/12/2026');
+      type('Importe', '30,50');
+      type('Concepto', 'Venta de una silla');
+      button('Guardar y añadir otro').click();
+
+      await settled(() => expect(text(top())).toContain('Añadido: Venta de una silla'));
+      expect(field('Importe').value).toBe('');
+      expect(field('Concepto').value).toBe('');
+      expect(field('Fecha').value).toBe('20/12/2026');
+      expect(top()?.querySelector('.alert')).toBeNull();
+      expect(await stored('Venta de una silla')).toMatchObject([
+        { amountCents: 3050, opDate: '2026-12-20' },
+      ]);
+
+      type('Importe', '5');
+      type('Concepto', 'Venta de un libro');
+      button('Guardar').click();
+      await settled(() => expect(dialogs()).toHaveLength(0));
+      expect((await stored('Venta de un libro'))[0]?.amountCents).toBe(500);
+    });
+
+    it('en uno a mano se cambian el importe y la fecha', async () => {
+      const { settled, stored, add, edit } = await openPage();
+      await add();
+      type('Importe', '8');
+      type('Concepto', 'Mercadillo');
+      button('Guardar').click();
+      await settled(() => expect(dialogs()).toHaveLength(0));
+
+      await edit('Mercadillo');
+      expect(field('Importe').value).toBe('8,00');
+      type('Importe', '0');
+      await settled(() => expect(text(top())).toContain('Escribe un importe mayor que cero'));
+      type('Importe', '9,75');
+      type('Fecha', '02/12/2026');
+      button('Guardar').click();
+      await settled(() => expect(dialogs()).toHaveLength(0));
+      expect(await stored('Mercadillo')).toMatchObject([
+        { amountCents: -975, opDate: '2026-12-02', dateChanged: false },
+      ]);
+    });
+
+    it('borra un movimiento tras confirmar; cancelar vuelve a la edición', async () => {
+      const { element, settled, stored, edit } = await openPage();
+      const before = (await stored('Gasolinera Demo')).length;
+      await edit('Gasolinera Demo');
+      button('Borrar').click();
+      await settled(() =>
+        expect(text(top()?.querySelector('h2'))).toBe('¿Borrar este movimiento?'),
+      );
+      expect(text(top())).toContain('«Gasolinera Demo»');
+      expect(text(top())).toContain('Si vuelves a importarlo, aparecerá otra vez como nuevo.');
+      button('Cancelar').click();
+      await settled(() => expect(dialogs()).toHaveLength(1));
+      expect(await stored('Gasolinera Demo')).toHaveLength(before);
+
+      button('Borrar').click();
+      await settled(() => expect(dialogs()).toHaveLength(2));
+      button('Borrar movimiento').click();
+      await settled(() => expect(dialogs()).toHaveLength(0));
+      expect(await stored('Gasolinera Demo')).toHaveLength(before - 1);
+      await settled(() => expect(document.activeElement).toBe(element.querySelector('button.add')));
+    });
+
+    it('sin ninguna cuenta no se puede añadir', async () => {
+      const { element } = await setup(false);
+      expect(element.querySelector('button.add')).toBeNull();
+    });
+  });
+
   describe('dividir en submovimientos', () => {
     const dialog = () => document.querySelector('mat-dialog-container');
     /** Las filas de los submovimientos del diálogo (sin la del resto). */

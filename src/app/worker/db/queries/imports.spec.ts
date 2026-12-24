@@ -16,11 +16,15 @@ import { MIGRATIONS } from '../migrations';
 import { categoryTemplateStatements } from '../seeds/category-template';
 import { wrapDatabase, type SqlDb } from '../sql-db';
 import {
+  batchIdParam,
   categoryOptions,
   commitImport,
   existingDedupeHashes,
   hashesParam,
   importBatchParam,
+  importUndoPreview,
+  listImports,
+  undoImport,
 } from './imports';
 import { createAccount } from './accounts';
 import { listPeriods, monthTransactions } from './reports';
@@ -469,6 +473,123 @@ describe('consultas de importación', () => {
       expect(() => hashesParam({ hashes: ['corta'] })).toThrow(RangeError);
       expect(() => hashesParam({ hashes: 'x' })).toThrow(RangeError);
       expect(() => hashesParam(undefined)).toThrow(RangeError);
+    });
+  });
+
+  describe('deshacer una importación', () => {
+    const imported = () => {
+      const { inserted } = commitImport(db, batch());
+      const [record] = listImports(db, accountId);
+      if (!record) throw new Error('Sin importación');
+      return { inserted, record };
+    };
+
+    it('lista las importaciones de la cuenta, con lo que guardaron y lo que queda', () => {
+      const { inserted, record } = imported();
+      expect(record).toMatchObject({
+        fileName: 'enero.xls',
+        dateFrom: statement.dateFrom,
+        dateTo: statement.dateTo,
+        saved: inserted,
+        remaining: inserted,
+        undone: false,
+      });
+      db.run('DELETE FROM transactions WHERE id = (SELECT min(id) FROM transactions)');
+      expect(listImports(db, accountId)[0]).toMatchObject({
+        saved: inserted,
+        remaining: inserted - 1,
+      });
+      expect(listImports(db, accountId + 1)).toEqual([]);
+    });
+
+    it('borra sus movimientos y deja los demás; reimportar los da otra vez como nuevos', () => {
+      const { inserted, record } = imported();
+      db.run(
+        `INSERT INTO transactions (account_id, op_date, amount_cents, description, origin)
+         VALUES (?, '2026-01-05', -100, 'A mano', 'manual')`,
+        [accountId],
+      );
+
+      expect(undoImport(db, record.id)).toBe(inserted);
+
+      expect(db.rows('SELECT description FROM transactions')).toEqual([{ description: 'A mano' }]);
+      expect(listImports(db, accountId)[0]).toMatchObject({ undone: true, remaining: 0 });
+      expect(db.rows('SELECT iban_last4, opening_date FROM accounts')).toEqual([
+        { iban_last4: null, opening_date: null },
+      ]);
+      const hashes = batch().rows.map((row) => row.dedupeHash);
+      expect(existingDedupeHashes(db, hashes)).toEqual([]);
+      expect(commitImport(db, batch()).inserted).toBe(inserted);
+      expect(listImports(db, accountId).map((each) => each.undone)).toEqual([false, true]);
+    });
+
+    it('si a la cuenta le queda otra importación, conserva lo que sabía de ella', () => {
+      const { record } = imported();
+      const before = db.rows('SELECT iban_last4, opening_date FROM accounts');
+      db.run(
+        `INSERT INTO import_batches (account_id, bank_profile, file_name, file_sha256, date_from,
+           date_to, rows_total, rows_new, rows_duplicate, rows_error)
+         VALUES (?, 'sabadell', 'febrero.xls', ?, '2026-02-01', '2026-02-28', 0, 0, 0, 0)`,
+        [accountId, 'd'.repeat(64)],
+      );
+      undoImport(db, record.id);
+      expect(db.rows('SELECT iban_last4, opening_date FROM accounts')).toEqual(before);
+    });
+
+    it('avisa antes de lo cambiado, lo vinculado con otros y las cuotas', () => {
+      const { inserted, record } = imported();
+      expect(importUndoPreview(db, record.id)).toEqual({
+        movements: inserted,
+        edited: 0,
+        linked: 0,
+        installments: 0,
+      });
+
+      const expense = Number(
+        db.value('SELECT id FROM transactions WHERE amount_cents < -100 ORDER BY id LIMIT 1'),
+      );
+      db.run(`UPDATE transactions SET updated_at = '2030-01-01' WHERE id = ?`, [expense]);
+      db.run(
+        `INSERT INTO transactions (account_id, op_date, amount_cents, description, origin)
+         VALUES (?, '2026-01-05', 100, 'Bizum', 'manual')`,
+        [accountId],
+      );
+      const income = db.lastInsertId();
+      db.run(
+        `INSERT INTO reimbursements (expense_tx_id, reimbursement_tx_id, amount_cents)
+         VALUES (?, ?, 100)`,
+        [expense, income],
+      );
+      db.run(
+        `INSERT INTO loans (id, name, kind, installment_cents, installments_total, first_due_date)
+         VALUES (1, 'Sofá', 'financiacion', 100, 10, '2026-01-05')`,
+      );
+      db.run(
+        `INSERT INTO loan_installments (loan_id, number, due_date, amount_cents, transaction_id)
+         VALUES (1, 1, '2026-01-05', 100, ?)`,
+        [expense],
+      );
+
+      expect(importUndoPreview(db, record.id)).toEqual({
+        movements: inserted,
+        edited: 1,
+        linked: 1,
+        installments: 1,
+      });
+
+      undoImport(db, record.id);
+      expect(db.value('SELECT count(*) FROM transactions WHERE id = ?', [income])).toBe(1);
+      expect(count('reimbursements')).toBe(0);
+      expect(db.rows('PRAGMA foreign_key_check')).toEqual([]);
+    });
+
+    it('no deshace dos veces ni lo que no existe', () => {
+      const { record } = imported();
+      undoImport(db, record.id);
+      expect(() => undoImport(db, record.id)).toThrow(RangeError);
+      expect(() => importUndoPreview(db, 99)).toThrow(RangeError);
+      expect(batchIdParam({ batchId: 2 })).toBe(2);
+      expect(() => batchIdParam({ batchId: 'x' })).toThrow(RangeError);
     });
   });
 });

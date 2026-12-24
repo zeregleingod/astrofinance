@@ -1,0 +1,62 @@
+@let t = texts.imports.history;
+@if (imports.hasValue() && imports.value().length > 0) {
+  <section class="panel" aria-labelledby="history-title">
+    <h3 #title id="history-title" tabindex="-1">{{ t.title }}</h3>
+    <p class="intro">{{ intro() }}</p>
+    @if (error(); as message) {
+      <p class="alert" role="alert">{{ message }}</p>
+    }
+    <!-- En móvil cada importación es un bloque, con el nombre de cada dato delante. -->
+    <table role="table" aria-labelledby="history-title">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th role="columnheader" scope="col">{{ t.file }}</th>
+          <th role="columnheader" scope="col">{{ t.importedOn }}</th>
+          <th role="columnheader" scope="col">{{ t.period }}</th>
+          <th role="columnheader" scope="col" class="num">{{ t.saved }}</th>
+          <th role="columnheader" scope="col" class="action">{{ t.actions }}</th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        @for (record of imports.value(); track record.id) {
+          @let from = record.dateFrom.slice(0, 7);
+          @let to = record.dateTo.slice(0, 7);
+          @let gone = record.undone || record.remaining === 0;
+          <tr role="row" [class.gone]="gone">
+            <td role="cell" class="file">
+              <mat-icon fontIcon="draft" aria-hidden="true" />
+              <span>{{ record.fileName }}</span>
+            </td>
+            <td role="cell" [attr.data-label]="t.importedOn">
+              {{ importedOn(record) | isoDate }}
+            </td>
+            <td role="cell" [attr.data-label]="t.period">
+              {{ from | periodLabel }}
+              @if (from !== to) {
+                – {{ to | periodLabel }}
+              }
+            </td>
+            <td role="cell" class="num" [attr.data-label]="t.saved">{{ record.saved }}</td>
+            <td role="cell" class="action">
+              @if (record.undone) {
+                {{ t.undone }}
+              } @else if (gone) {
+                {{ t.emptied }}
+              } @else {
+                <button
+                  mat-button
+                  type="button"
+                  [attr.aria-label]="t.undo + ': ' + record.fileName"
+                  (click)="undo(record)"
+                >
+                  <mat-icon fontIcon="undo" aria-hidden="true" />
+                  {{ t.undo }}
+                </button>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </section>
+}

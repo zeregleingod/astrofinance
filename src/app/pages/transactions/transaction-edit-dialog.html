@@ -4,20 +4,24 @@
   <mat-dialog-content>
     <!-- Lo que viene del banco: se enseña para saber qué movimiento es, pero no se cambia. -->
     <dl class="facts">
-      <div>
-        <dt>{{ texts.transactions.amount }}</dt>
-        <dd
-          class="amount"
-          [class.positive]="row.amountCents > 0"
-          [class.negative]="row.amountCents < 0"
-        >
-          {{ row.amountCents | cents }}
-        </dd>
-      </div>
-      <div>
-        <dt>{{ texts.transactions.originalDate }}</dt>
-        <dd>{{ row.opDate | isoDate }}</dd>
-      </div>
+      @if (!amountEditable) {
+        <div>
+          <dt>{{ texts.transactions.amount }}</dt>
+          <dd
+            class="amount"
+            [class.positive]="row.amountCents > 0"
+            [class.negative]="row.amountCents < 0"
+          >
+            {{ row.amountCents | cents }}
+          </dd>
+        </div>
+      }
+      @if (!row.manual) {
+        <div>
+          <dt>{{ texts.transactions.originalDate }}</dt>
+          <dd>{{ row.opDate | isoDate }}</dd>
+        </div>
+      }
       <div>
         <dt>{{ texts.transactions.account }}</dt>
         <dd>{{ row.accountName }}</dd>
@@ -29,6 +33,18 @@
         </div>
       }
     </dl>
+
+    <!-- En uno a mano el importe se cambia, salvo si algo cuadra con él (ADR-0045). -->
+    @if (amountEditable) {
+      <app-amount-field
+        [kind]="model().kind"
+        [field]="editForm.amount"
+        [showError]="editForm.amount().invalid()"
+        (kindChange)="setKind($event)"
+      />
+    } @else if (row.manual) {
+      <p class="fixed-amount">{{ texts.transactions.edit.amountInUse }}</p>
+    }
 
     <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>{{ texts.transactions.description }}</mat-label>
@@ -70,7 +86,11 @@
           [placeholder]="texts.transactions.filters.datePlaceholder"
           [attr.aria-invalid]="editForm.bookedDate().invalid()"
           [attr.aria-describedby]="
-            editForm.bookedDate().invalid() ? 'edit-date-error' : 'edit-date-hint'
+            editForm.bookedDate().invalid()
+              ? 'edit-date-error'
+              : row.manual
+                ? null
+                : 'edit-date-hint'
           "
           (dateInput)="setDate($event)"
           (dateChange)="setDate($event)"
@@ -87,7 +107,7 @@
     </div>
     @if (editForm.bookedDate().invalid()) {
       <p id="edit-date-error" class="alert">{{ texts.transactions.edit.errors.date }}</p>
-    } @else {
+    } @else if (!row.manual) {
       <p id="edit-date-hint" class="hint">{{ texts.transactions.edit.dateHint }}</p>
     }
 
@@ -121,6 +141,10 @@
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
+    <button mat-button type="button" class="remove" (click)="remove()">
+      <mat-icon fontIcon="delete" aria-hidden="true" />
+      {{ texts.transactions.remove.open }}
+    </button>
     <button mat-button type="button" mat-dialog-close>{{ texts.transactions.edit.cancel }}</button>
     <button mat-flat-button type="submit" [disabled]="editForm().submitting()">
       <mat-icon fontIcon="save" aria-hidden="true" />

@@ -33,6 +33,13 @@ describe('transactionEditErrors', () => {
   it('limita las observaciones', () => {
     expect(transactionEditErrors(edit({ note: 'x'.repeat(501) }))).toEqual(['note']);
   });
+
+  it('si cambia el importe, en céntimos enteros y distinto de cero', () => {
+    expect(transactionEditErrors(edit({ amountCents: -500 }))).toEqual([]);
+    expect(transactionEditErrors(edit({ amountCents: null }))).toEqual([]);
+    expect(transactionEditErrors(edit({ amountCents: 0 }))).toEqual(['amount']);
+    expect(transactionEditErrors(edit({ amountCents: 1.5 }))).toEqual(['amount']);
+  });
 });
 
 describe('normalizeTransactionEdit', () => {

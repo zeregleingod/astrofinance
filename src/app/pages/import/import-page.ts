@@ -31,6 +31,7 @@ import type { CategorySuggestion } from '@domain/suggestions/category-suggestion
 import { GettingStarted } from '@ui/getting-started/getting-started';
 import { IsoDatePipe } from '@ui/format/iso-date-pipe';
 import { PeriodLabelPipe } from '@ui/format/period-label-pipe';
+import { ImportHistory } from './import-history';
 import { LedgerReview } from './ledger-review';
 
 type Step = 'elegir' | 'leyendo' | 'revisar' | 'libro' | 'guardado';
@@ -83,6 +84,7 @@ const SUGGESTION_LABELS: Readonly<
   selector: 'app-import-page',
   imports: [
     GettingStarted,
+    ImportHistory,
     IsoDatePipe,
     LedgerReview,
     MatButtonModule,

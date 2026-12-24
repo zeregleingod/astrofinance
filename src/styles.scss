@@ -185,3 +185,8 @@ body {
   margin: 0;
   height: 100%;
 }
+
+// Diálogo que ocupa la pantalla en móvil (p. ej. «Nuevo movimiento»).
+.full-screen-dialog {
+  --mat-dialog-container-shape: 0;
+}

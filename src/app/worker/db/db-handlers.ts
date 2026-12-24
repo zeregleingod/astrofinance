@@ -33,7 +33,14 @@ import {
   setLoanStatus,
 } from './queries/loans';
 import { saveSplits, transactionSplitsParam } from './queries/splits';
-import { transactionEditParam, updateTransaction } from './queries/transactions';
+import {
+  createTransaction,
+  deleteTransaction,
+  newTransactionParam,
+  transactionEditParam,
+  transactionIdParam,
+  updateTransaction,
+} from './queries/transactions';
 import {
   categoryIdParam,
   categoryOrderParam,
@@ -46,11 +53,15 @@ import {
   updateCategory,
 } from './queries/categories';
 import {
+  batchIdParam,
   categoryOptions,
   commitImport,
   existingDedupeHashes,
   hashesParam,
   importBatchParam,
+  importUndoPreview,
+  listImports,
+  undoImport,
 } from './queries/imports';
 import { ledgerCategories, ledgerCategoriesParam, saveLedgerCategories } from './queries/ledger';
 import {
@@ -230,6 +241,8 @@ export function createDbHandlers(
         scopeParam(params),
       ),
     updateTransaction: (params) => updateTransaction(requireDb(), transactionEditParam(params)),
+    createTransaction: (params) => createTransaction(requireDb(), newTransactionParam(params)),
+    deleteTransaction: (params) => deleteTransaction(requireDb(), transactionIdParam(params)),
     saveSplits: (params) => saveSplits(requireDb(), transactionSplitsParam(params)),
     expenseRefundOptions: (params) => expenseRefundOptions(requireDb(), expenseIdParam(params)),
     saveRefunds: (params) => saveRefunds(requireDb(), expenseRefundsParam(params)),
@@ -260,6 +273,9 @@ export function createDbHandlers(
     suggestCategories: (params) =>
       suggestCategoriesFor(requireDb(), suggestionRequestParam(params)),
     commitImport: (params) => commitImport(requireDb(), importBatchParam(params)),
+    imports: (params) => listImports(requireDb(), scopeParam(params)),
+    importUndoPreview: (params) => importUndoPreview(requireDb(), batchIdParam(params)),
+    undoImport: (params) => undoImport(requireDb(), batchIdParam(params)),
     ledgerCategories: () => ledgerCategories(requireDb()),
     saveLedgerCategories: (params) =>
       saveLedgerCategories(requireDb(), ledgerCategoriesParam(params)),

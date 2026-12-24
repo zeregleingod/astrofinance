@@ -37,6 +37,7 @@ function row(overrides: Partial<TransactionRow> & Pick<TransactionRow, 'id'>): T
     reimbursement: false,
     transfer: false,
     installment: null,
+    manual: false,
     originalDescription: null,
     categoryId: null,
     splits: [],

@@ -378,6 +378,28 @@ tbody tr:last-child td {
   font-weight: 500;
 }
 
+// Si no cabe, se recorta el concepto y no la etiqueta «A mano».
+.manual {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  max-width: 100%;
+  vertical-align: top;
+}
+
+button.linked + .manual {
+  max-width: calc(100% - 24px);
+}
+
+.manual-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.manual .badge {
+  flex: none;
+}
+
 // Delante del concepto de un movimiento vinculado (ADR-0022): 28 px, más que el mínimo para
 // pulsar, sin hacer más alta la fila.
 button.linked {
@@ -461,6 +483,14 @@ button.linked {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+// La vista y «Añadir movimiento», a la derecha del título.
+.header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 
 .badge {

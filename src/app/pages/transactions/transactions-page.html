@@ -1,24 +1,32 @@
 <header class="page-header">
   <h2>{{ texts.transactions.title }}</h2>
-  <!-- Solo si cabe la tabla: sin sitio para ella, siempre fichas. -->
-  @if (viewport.wide() && loaded() && total() > 0) {
-    <mat-button-toggle-group
-      class="view-toggle"
-      hideSingleSelectionIndicator
-      [attr.aria-label]="texts.transactions.view.label"
-      [value]="density()"
-      (change)="density.set($event.value)"
-    >
-      <mat-button-toggle value="compact">
-        <mat-icon fontIcon="table_rows" aria-hidden="true" />
-        {{ texts.transactions.view.compact }}
-      </mat-button-toggle>
-      <mat-button-toggle value="detailed">
-        <mat-icon fontIcon="view_agenda" aria-hidden="true" />
-        {{ texts.transactions.view.detailed }}
-      </mat-button-toggle>
-    </mat-button-toggle-group>
-  }
+  <div class="header-actions">
+    <!-- Solo si cabe la tabla: sin sitio para ella, siempre fichas. -->
+    @if (viewport.wide() && loaded() && total() > 0) {
+      <mat-button-toggle-group
+        class="view-toggle"
+        hideSingleSelectionIndicator
+        [attr.aria-label]="texts.transactions.view.label"
+        [value]="density()"
+        (change)="density.set($event.value)"
+      >
+        <mat-button-toggle value="compact">
+          <mat-icon fontIcon="table_rows" aria-hidden="true" />
+          {{ texts.transactions.view.compact }}
+        </mat-button-toggle>
+        <mat-button-toggle value="detailed">
+          <mat-icon fontIcon="view_agenda" aria-hidden="true" />
+          {{ texts.transactions.view.detailed }}
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+    }
+    @if (db.ready() && accounts.account()) {
+      <button #addButton mat-flat-button type="button" class="add" (click)="add()">
+        <mat-icon fontIcon="add" aria-hidden="true" />
+        {{ texts.transactions.create.open }}
+      </button>
+    }
+  </div>
 </header>
 
 @if (db.ready() && !(loaded() && total() === 0)) {
@@ -301,7 +309,14 @@
                             <mat-icon fontIcon="link" aria-hidden="true" />
                           </button>
                         }
-                        {{ row.description }}
+                        @if (row.manual) {
+                          <span class="manual">
+                            <span class="manual-text">{{ row.description }}</span>
+                            <span class="badge">{{ texts.transactions.manual }}</span>
+                          </span>
+                        } @else {
+                          {{ row.description }}
+                        }
                       </td>
                     }
                     @case ('category') {

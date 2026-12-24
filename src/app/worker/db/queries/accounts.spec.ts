@@ -110,7 +110,7 @@ describe('consultas de cuentas', () => {
     expect(listAccounts(db).map((account) => account.name)).toEqual(['Usada']);
   });
 
-  it('no elimina una cuenta con extractos importados aunque se hayan quitado sus movimientos', () => {
+  it('elimina una cuenta sin movimientos y, con ella, lo que queda de sus importaciones', () => {
     const id = add('Importada');
     db.run(
       `INSERT INTO import_batches (account_id, bank_profile, file_name, file_sha256, date_from,
@@ -118,7 +118,9 @@ describe('consultas de cuentas', () => {
        VALUES (?, 'bbva', 'extracto.xlsx', ?, '2026-10-01', '2026-10-31', 0, 0, 0, 0)`,
       [id, 'a'.repeat(64)],
     );
-    expect(errorCode(() => deleteAccount(db, id))).toBe('cuenta-con-movimientos');
+    deleteAccount(db, id);
+    expect(listAccounts(db).some((account) => account.id === id)).toBe(false);
+    expect(db.value('SELECT count(*) FROM import_batches')).toBe(0);
   });
 
   it('avisa si la cuenta ya no existe', () => {

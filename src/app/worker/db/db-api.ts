@@ -30,6 +30,8 @@ import type {
   CategorySuggestion,
   SuggestionRequest,
 } from '@domain/suggestions/category-suggestion';
+import type { ImportRecord, ImportUndoPreview } from '@domain/imports/import-record';
+import type { NewTransaction } from '@domain/transactions/new-transaction';
 import type { TransactionEdit } from '@domain/transactions/transaction-edit';
 import type { ExpenseRefundOptions, ExpenseRefunds } from '@domain/transactions/refund';
 import type { TransactionSplits } from '@domain/transactions/transaction-split';
@@ -111,6 +113,10 @@ export interface DbApi {
   };
   /** Guarda lo que el usuario cambia de un movimiento (concepto, fecha, categoría, notas). */
   updateTransaction: { params: TransactionEdit; result: undefined };
+  /** Añade un movimiento a mano y devuelve su id (ADR-0045). */
+  createTransaction: { params: NewTransaction; result: number };
+  /** Borra un movimiento; los vinculados con él se quedan. */
+  deleteTransaction: { params: { id: number }; result: undefined };
   /** Sustituye los submovimientos de un movimiento; una lista vacía lo deja sin dividir. */
   saveSplits: { params: TransactionSplits; result: undefined };
   /**
@@ -171,6 +177,12 @@ export interface DbApi {
   };
   /** Guarda un lote revisado en la cuenta que indica, entero o nada. */
   commitImport: { params: ImportBatchInput; result: ImportBatchResult };
+  /** Las importaciones de una cuenta, la más reciente primero (ADR-0045). */
+  imports: { params: { accountId: number }; result: readonly ImportRecord[] };
+  /** Lo que se llevará por delante deshacer una importación. */
+  importUndoPreview: { params: { batchId: number }; result: ImportUndoPreview };
+  /** Borra los movimientos de una importación, entero o nada; devuelve cuántos. */
+  undoImport: { params: { batchId: number }; result: number };
   /** La categoría que se eligió para cada bloque del libro de gastos (ADR-0037). */
   ledgerCategories: { params: undefined; result: Readonly<Record<string, number>> };
   /** Recuerda la categoría de los bloques indicados; `null` olvida la de un bloque. */

@@ -61,6 +61,7 @@ import {
   importBatchParam,
   importUndoPreview,
   listImports,
+  manualMovements,
   undoImport,
 } from './queries/imports';
 import { ledgerCategories, ledgerCategoriesParam, saveLedgerCategories } from './queries/ledger';
@@ -270,6 +271,7 @@ export function createDbHandlers(
     applyConceptRules: () => applyConceptRules(requireDb()),
     rewriteDescriptions: (params) => rewriteDescriptions(requireDb(), textsParam(params)),
     existingHashes: (params) => existingDedupeHashes(requireDb(), hashesParam(params)),
+    manualMovements: (params) => manualMovements(requireDb(), scopeParam(params)),
     suggestCategories: (params) =>
       suggestCategoriesFor(requireDb(), suggestionRequestParam(params)),
     commitImport: (params) => commitImport(requireDb(), importBatchParam(params)),

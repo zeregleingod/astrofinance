@@ -34,12 +34,15 @@ import {
   type LedgerDraftRow,
 } from '@domain/imports/ledger/ledger-draft';
 import type { LedgerFile } from '@domain/imports/ledger/ledger-file';
+import { findLookalikes, type ManualMovement } from '@domain/imports/lookalike';
 import { CentsPipe } from '@ui/format/cents-pipe';
+import { fillCount } from '@ui/format/fill-text';
 import { IsoDatePipe } from '@ui/format/iso-date-pipe';
 import { PeriodLabelPipe } from '@ui/format/period-label-pipe';
+import { lookalikeText } from './lookalike-text';
 
 type Step = 'categorias' | 'creando' | 'movimientos';
-type RowStatus = 'new' | 'duplicate' | 'excluded' | 'invalid';
+type RowStatus = 'new' | 'lookalike' | 'duplicate' | 'excluded' | 'invalid';
 
 /** Valor del selector de un bloque: una subcategoría, crearla o ninguna. */
 const NEW = 'nueva';
@@ -50,6 +53,7 @@ const t = TEXTS.imports;
 /** Los textos se leen al usarlos, en el idioma de ese momento. */
 const STATUS_LABELS: Readonly<Record<RowStatus, () => string>> = {
   new: () => t.statusNew,
+  lookalike: () => t.statusLookalike,
   duplicate: () => t.statusDuplicate,
   excluded: () => t.statusExcluded,
   invalid: () => t.statusInvalid,
@@ -83,6 +87,8 @@ export class LedgerReview {
   readonly existing = input.required<readonly string[]>();
   /** La categoría que se eligió para cada bloque la última vez. */
   readonly remembered = input.required<Readonly<Record<string, number>>>();
+  /** Lo añadido a mano en la cuenta, por si el libro lo trae también (ADR-0046). */
+  readonly manual = input.required<readonly ManualMovement[]>();
   readonly saved = output<ImportBatchResult>();
   readonly cancelled = output();
 
@@ -255,19 +261,39 @@ export class LedgerReview {
     () => !this.saving() && this.summary().invalid === 0 && this.summary().toSave > 0,
   );
 
+  /** El movimiento a mano al que se parece cada fila; cambia al completar su fecha. */
+  private readonly lookalikes = computed(() =>
+    findLookalikes(
+      this.draft().map((row) => ({
+        date: row.date,
+        amountCents: row.movement.amountCents,
+        duplicate: row.duplicate,
+      })),
+      this.manual(),
+    ),
+  );
+  /** El aviso de los parecidos que se van a guardar; `null` si no queda ninguno. */
+  protected readonly lookalikeNotice = computed(() => {
+    const lookalikes = this.lookalikes();
+    const count = this.draft().filter((row, i) => row.included && lookalikes[i]).length;
+    return count === 0 ? null : fillCount(t.lookalikes, count);
+  });
+
   protected readonly rows = computed(() => {
+    const lookalikes = this.lookalikes();
     const movements = this.ledger().movements;
     const month = this.month();
     const onlyReview = this.onlyReview();
     return this.draft()
-      .map((row, position) => ({ row, position }))
+      .map((row, position) => ({ row, position, lookalike: lookalikes[position] ?? null }))
       .filter(
-        ({ row }) =>
-          (month === '' || row.movement.period === month) && (!onlyReview || needsReview(row)),
+        ({ row, lookalike }) =>
+          (month === '' || row.movement.period === month) &&
+          (!onlyReview || needsReview(row) || (row.included && lookalike !== null)),
       )
-      .map(({ row, position }) => {
+      .map(({ row, position, lookalike }) => {
         const errors = ledgerDraftErrors(row);
-        const status = rowStatus(row, errors.length > 0);
+        const status = rowStatus(row, errors.length > 0, lookalike !== null);
         const refundOf = row.movement.refundOf;
         return {
           row,
@@ -278,6 +304,7 @@ export class LedgerReview {
           descriptionInvalid: errors.includes('description'),
           suggestion: row.date === '' ? row.movement.suggestedDate : null,
           refundOf: refundOf === null ? null : (movements[refundOf]?.description ?? null),
+          lookalike: lookalike && lookalikeText(lookalike),
           issues: row.movement.issues.map((issue) => issueLabel(issue)),
         };
       });
@@ -361,10 +388,11 @@ function parseBlockTarget(value: string): BlockTarget {
   return value === NONE ? null : Number(value);
 }
 
-function rowStatus(row: LedgerDraftRow, invalid: boolean): RowStatus {
+function rowStatus(row: LedgerDraftRow, invalid: boolean, lookalike: boolean): RowStatus {
   if (row.duplicate) return 'duplicate';
   if (!row.included) return 'excluded';
-  return invalid ? 'invalid' : 'new';
+  if (invalid) return 'invalid';
+  return lookalike ? 'lookalike' : 'new';
 }
 
 function issueLabel(issue: LedgerIssue): string {

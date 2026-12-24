@@ -717,6 +717,13 @@ export const EN: Texts = {
     statusEdited: 'Edited',
     statusDuplicate: 'Already saved',
     statusExcluded: 'Discarded',
+    statusLookalike: 'Repeated?',
+    /** Se parecen a otros añadidos a mano (ADR-0046). */
+    lookalike: 'Looks like one you added by hand: {description}, {date}',
+    lookalikes: {
+      one: '1 transaction looks like one you added by hand. If it is the same, untick “Save” in its row so you don’t have it twice.',
+      many: '{count} transactions look like others you added by hand. If they are the same, untick “Save” in their rows so you don’t have them twice.',
+    },
     statusInvalid: 'Review',
     fixBeforeSaving: 'Fix the transactions marked “Review” to be able to save.',
     fieldHelp:

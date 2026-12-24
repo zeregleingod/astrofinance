@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { AccountSelection } from '@services/accounts/account-selection';
 import { DB_WORKER_FACTORY, DbService } from '@services/db/db-service';
 import { IMPORT_WORKER_FACTORY } from '@services/import/statement-reader';
+import type { NewTransaction } from '@domain/transactions/new-transaction';
 import { inProcessDbWorker } from '../../../testing/in-process-db-worker';
 import { inProcessImportWorker, sabadellFile } from '../../../testing/in-process-import-worker';
 import { ledgerBookFile } from '../../../testing/ledger-book';
@@ -102,6 +103,22 @@ describe('ImportPage', () => {
   }
 
   const text = (el: Element | null | undefined) => el?.textContent?.replace(/\s+/g, ' ').trim();
+
+  const manual = (
+    accountId: number,
+    date: string,
+    amountCents: number,
+    description: string,
+  ): NewTransaction => ({
+    accountId,
+    date,
+    amountCents,
+    description,
+    categoryId: null,
+    categorySource: 'ninguna',
+    ruleId: null,
+    note: null,
+  });
 
   const LUZ = 'ADEUDO RECIBO LUZ DEMO';
   const NOMINA = 'NOMINA DE EMPRESA DEMO SL';
@@ -416,6 +433,44 @@ describe('ImportPage', () => {
     expect(text(element)).toContain('Los saldos no cuadran en estas filas del fichero');
   });
 
+  describe('parecidos a lo añadido a mano (ADR-0046)', () => {
+    it('avisa en la fila y arriba, sin descartar nada, y deja de avisar al desmarcarla', async () => {
+      const { element, db, accountId, choose, row, field, summary, button, settled } =
+        await setup();
+      await db.createTransaction(manual(accountId, '2026-01-11', -6909, 'Luz de casa'));
+      await choose(sabadellFile());
+
+      expect(text(element)).toContain('1 movimiento se parece a uno que añadiste a mano.');
+      expect(summary()['Se guardarán']).toBe(8);
+      expect(text(row(LUZ).querySelector('.badge'))).toBe('¿Repetido?');
+      const include = field(LUZ, 'Guardar') as HTMLInputElement;
+      const line = element.querySelector(`#${include.getAttribute('aria-describedby')}`);
+      expect(text(line)).toContain('Se parece a uno que añadiste a mano: Luz de casa, 11/01/2026');
+      expect(element.querySelectorAll('.similar')).toHaveLength(1);
+
+      include.click();
+      await settled(() => expect(text(row(LUZ).querySelector('.badge'))).toBe('Descartado'));
+      expect(text(element)).not.toContain('se parece a uno que añadiste a mano.');
+      button('Guardar (7)')?.click();
+      await settled(() => expect(text(element)).toContain('Movimientos guardados: 7.'));
+      const saved = await db.allTransactions(accountId);
+      expect(saved.filter((t) => t.amountCents === -6909).map((t) => t.description)).toEqual([
+        'Luz de casa',
+      ]);
+    });
+
+    it('lo añadido a mano en otra cuenta no cuenta', async () => {
+      const { element, db, choose, row } = await setup();
+      const other = await db.createAccount({ name: 'Ahorro', institution: 'BBVA' });
+      await db.createTransaction(manual(other, '2026-01-09', -6909, 'Luz'));
+
+      await choose(sabadellFile());
+
+      expect(text(row(LUZ).querySelector('.badge'))).toBe('Nuevo');
+      expect(element.querySelector('.similar')).toBeNull();
+    });
+  });
+
   describe('libro de gastos (ADR-0037)', () => {
     const ledgerRows = (element: HTMLElement) => [
       ...element.querySelectorAll('.ledger-table tbody tr'),
@@ -544,6 +599,29 @@ describe('ImportPage', () => {
       await settled(() =>
         expect(summary()).toMatchObject({ 'Ya guardados': 5, 'Se guardarán': 0 }),
       );
+    });
+
+    it('avisa de los que se parecen a uno a mano, también al completar la fecha (ADR-0046)', async () => {
+      const { element, settled, choose, button, db, accountId } = await setup();
+      await db.createTransaction(manual(accountId, '2026-03-15', -975, 'Cena'));
+      await db.createTransaction(manual(accountId, '2026-04-05', -27873, 'Hipoteca de abril'));
+      await choose(ledgerBookFile());
+      chooseHousing(element);
+      await settled(() => expect(button('Crear y continuar')?.disabled).toBe(false));
+      button('Crear y continuar')?.click();
+      await settled(() => expect(text(element)).toContain('Paso 2 de 2 · Movimientos'));
+
+      expect(text(element)).toContain('1 movimiento se parece a uno que añadiste a mano.');
+      // «Solo los que hay que revisar» los incluye: este y el que no tiene fecha.
+      element.querySelector<HTMLInputElement>('.filters input')?.click();
+      await settled(() => expect(ledgerRows(element)).toHaveLength(2));
+      expect(text(ledgerRows(element)[0])).toContain('a mano: Cena, 15/03/2026');
+
+      button('Usar 05/04/2026')?.click();
+      await settled(() =>
+        expect(text(element)).toContain('2 movimientos se parecen a otros que añadiste a mano.'),
+      );
+      expect(text(element)).toContain('a mano: Hipoteca de abril, 05/04/2026');
     });
 
     it('sin fecha no se puede guardar, salvo que se descarte la fila', async () => {

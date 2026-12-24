@@ -91,3 +91,29 @@ test('deshacer una importación y volver a importar el fichero', async ({ page }
 
   await importAll(43);
 });
+
+test('al importar se avisa de lo que ya se apuntó a mano (ADR-0046)', async ({ page }) => {
+  await startWithAccount(page, '/movimientos');
+  await page.getByRole('button', { name: 'Añadir movimiento' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Nuevo movimiento' });
+  await dialog.getByRole('textbox', { name: 'Importe' }).fill('69,09');
+  await dialog.getByRole('textbox', { name: 'Fecha' }).fill('05/01/2026');
+  await dialog.getByRole('textbox', { name: 'Concepto' }).fill('Luz de casa');
+  await dialog.getByRole('button', { name: 'Guardar', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await goByMenu(page, '/importar');
+  await page.locator('main input[type="file"]').setInputFiles(STATEMENT);
+  const notice = page.getByText('1 movimiento se parece a uno que añadiste a mano.');
+  await expect(notice).toBeVisible();
+  const include = page.getByRole('checkbox', { name: 'Guardar: ADEUDO RECIBO LUZ DEMO' });
+  await expect(include).toBeChecked();
+  await expect(include).toHaveAccessibleDescription(/Luz de casa, 05\/01\/2026/);
+  const row = page.locator('tbody tr').filter({ has: include });
+  await expect(row).toContainText('¿Repetido?');
+
+  await include.uncheck();
+  await expect(notice).toHaveCount(0);
+  await page.getByRole('button', { name: 'Guardar (43)' }).click();
+  await expect(page.getByText('Movimientos guardados: 43.')).toBeVisible();
+});

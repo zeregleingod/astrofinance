@@ -39,6 +39,7 @@ import type {
   SuggestionRequest,
 } from '@domain/suggestions/category-suggestion';
 import type { ImportRecord, ImportUndoPreview } from '@domain/imports/import-record';
+import type { ManualMovement } from '@domain/imports/lookalike';
 import type { NewTransaction } from '@domain/transactions/new-transaction';
 import type { TransactionEdit } from '@domain/transactions/transaction-edit';
 import type { ExpenseRefundOptions, ExpenseRefunds } from '@domain/transactions/refund';
@@ -520,6 +521,11 @@ export class DbService {
 
   existingHashes(hashes: readonly string[], signal?: AbortSignal): Promise<readonly string[]> {
     return this.call((c) => c.call('existingHashes', { hashes }, { signal }));
+  }
+
+  /** Los movimientos añadidos a mano en una cuenta (ADR-0046). */
+  manualMovements(accountId: number): Promise<readonly ManualMovement[]> {
+    return this.call((c) => c.call('manualMovements', { accountId }));
   }
 
   /** La categoría que se propone para cada movimiento de un extracto, en el mismo orden. */

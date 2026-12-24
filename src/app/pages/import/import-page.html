@@ -121,6 +121,9 @@
               {{ texts.imports.suggestedByHistory }}. {{ texts.imports.suggestedReview }}
             </p>
           }
+          @if (lookalikeNotice(); as notice) {
+            <p class="hint warning" role="status">{{ notice }}</p>
+          }
           @if (current.errors.length > 0) {
             <p class="hint warning" role="status">
               {{ texts.imports.unreadableRows }}
@@ -169,6 +172,7 @@
                       [attr.aria-label]="
                         texts.imports.include + ': ' + item.row.movement.description
                       "
+                      [attr.aria-describedby]="item.lookalike ? 'lookalike-' + index : null"
                       (change)="edit(index, { included: include.checked })"
                     />
                   </td>
@@ -191,6 +195,12 @@
                     @if (item.edited) {
                       <span class="original">
                         {{ texts.imports.bankDescription }} {{ item.row.movement.description }}
+                      </span>
+                    }
+                    @if (item.lookalike; as lookalike) {
+                      <span class="similar" [id]="'lookalike-' + index">
+                        <mat-icon fontIcon="content_copy" aria-hidden="true" />
+                        {{ lookalike }}
                       </span>
                     }
                   </td>
@@ -303,6 +313,7 @@
             [tree]="current.tree"
             [existing]="current.existing"
             [remembered]="current.remembered"
+            [manual]="manual()"
             (saved)="ledgerSaved($event)"
             (cancelled)="reset()"
           />

@@ -24,11 +24,13 @@ import {
   importBatchParam,
   importUndoPreview,
   listImports,
+  manualMovements,
   undoImport,
 } from './imports';
 import { createAccount } from './accounts';
 import { listPeriods, monthTransactions } from './reports';
 import { createRule, deleteRule } from './rules';
+import { createTransaction } from './transactions';
 
 describe('consultas de importación', () => {
   let sqlite3: Sqlite3Static;
@@ -591,6 +593,28 @@ describe('consultas de importación', () => {
       expect(batchIdParam({ batchId: 2 })).toBe(2);
       expect(() => batchIdParam({ batchId: 'x' })).toThrow(RangeError);
     });
+  });
+
+  it('da los movimientos añadidos a mano en la cuenta, no los importados ni los de otra', () => {
+    commitImport(db, batch());
+    const other = createAccount(db, { name: 'Ahorro', institution: 'BBVA' });
+    const add = (account: number, description: string) =>
+      createTransaction(db, {
+        accountId: account,
+        date: '2026-01-10',
+        amountCents: -6909,
+        description,
+        categoryId: null,
+        categorySource: 'ninguna',
+        ruleId: null,
+        note: null,
+      });
+    const id = add(accountId, 'Luz');
+    add(other, 'Luz de la otra casa');
+
+    expect(manualMovements(db, accountId)).toEqual([
+      { id, date: '2026-01-10', amountCents: -6909, description: 'Luz' },
+    ]);
   });
 });
 

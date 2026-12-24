@@ -26,16 +26,19 @@ import {
 } from '@domain/imports/import-draft';
 import { statementPeriod, type ImportedStatement } from '@domain/imports/imported-statement';
 import type { LedgerFile } from '@domain/imports/ledger/ledger-file';
+import { findLookalikes, type ManualMovement } from '@domain/imports/lookalike';
 import { centsToInput } from '@domain/money/parse-cents';
 import type { CategorySuggestion } from '@domain/suggestions/category-suggestion';
 import { GettingStarted } from '@ui/getting-started/getting-started';
+import { fillCount } from '@ui/format/fill-text';
 import { IsoDatePipe } from '@ui/format/iso-date-pipe';
 import { PeriodLabelPipe } from '@ui/format/period-label-pipe';
 import { ImportHistory } from './import-history';
 import { LedgerReview } from './ledger-review';
+import { lookalikeText } from './lookalike-text';
 
 type Step = 'elegir' | 'leyendo' | 'revisar' | 'libro' | 'guardado';
-type RowStatus = 'new' | 'edited' | 'duplicate' | 'excluded' | 'invalid';
+type RowStatus = 'new' | 'edited' | 'lookalike' | 'duplicate' | 'excluded' | 'invalid';
 
 const t = TEXTS.imports;
 
@@ -46,6 +49,9 @@ const STATUS_LABELS: Readonly<Record<RowStatus, string>> = {
   },
   get edited() {
     return t.statusEdited;
+  },
+  get lookalike() {
+    return t.statusLookalike;
   },
   get duplicate() {
     return t.statusDuplicate;
@@ -112,6 +118,8 @@ export class ImportPage {
   protected readonly categories = signal<readonly CategoryOption[]>([]);
   protected readonly result = signal<ImportBatchResult | null>(null);
   private readonly draft = signal<readonly DraftRow[]>([]);
+  /** Lo añadido a mano en la cuenta de destino, por si el fichero lo trae también (ADR-0046). */
+  protected readonly manual = signal<readonly ManualMovement[]>([]);
   /** La cuenta a la que se sube el extracto que se revisa: la elegida al leerlo. */
   protected readonly target = signal<AccountRow | null>(null);
   /** El libro de gastos que se revisa (ADR-0037), con lo que ya hay guardado de él. */
@@ -135,23 +143,44 @@ export class ImportPage {
     return statement ? statementPeriod(statement) : null;
   });
 
-  protected readonly rows = computed(() =>
-    this.draft().map((row) => {
+  /** El movimiento a mano al que se parece cada fila, según lo que dice el banco. */
+  private readonly lookalikes = computed(() =>
+    findLookalikes(
+      this.draft().map(({ movement, duplicate }) => ({
+        date: movement.opDate,
+        amountCents: movement.amountCents,
+        duplicate,
+      })),
+      this.manual(),
+    ),
+  );
+  /** El aviso de los parecidos que se van a guardar; `null` si no queda ninguno. */
+  protected readonly lookalikeNotice = computed(() => {
+    const lookalikes = this.lookalikes();
+    const count = this.draft().filter((row, i) => row.included && lookalikes[i]).length;
+    return count === 0 ? null : fillCount(t.lookalikes, count);
+  });
+
+  protected readonly rows = computed(() => {
+    const lookalikes = this.lookalikes();
+    return this.draft().map((row, index) => {
       const errors = draftErrors(row);
-      const status = rowStatus(row, errors.length > 0);
+      const lookalike = lookalikes[index];
+      const status = rowStatus(row, errors.length > 0, !!lookalike);
       const suggestion = suggestionInUse(row);
       return {
         row,
         status,
         statusLabel: STATUS_LABELS[status],
         suggestion: suggestion && SUGGESTION_LABELS[suggestion.source],
+        lookalike: lookalike ? lookalikeText(lookalike) : null,
         edited: isEdited(row),
         descriptionInvalid: errors.includes('description'),
         amountInvalid: errors.includes('amount'),
         noteInvalid: errors.includes('note'),
       };
-    }),
-  );
+    });
+  });
 
   protected readonly summary = computed(() => summarizeDraft(this.draft()));
   protected readonly suggested = computed(() => countSuggested(this.draft()));
@@ -171,6 +200,7 @@ export class ImportPage {
     try {
       const read = await this.reader.readFile(file);
       if (!this.db.ready()) await this.db.openLocal();
+      this.manual.set(await this.db.manualMovements(target.id));
       if (read.kind === 'libro') {
         await this.openLedger(read.ledger, target);
         return;
@@ -284,15 +314,17 @@ export class ImportPage {
     this.ledger.set(null);
     this.target.set(null);
     this.draft.set([]);
+    this.manual.set([]);
     this.result.set(null);
     this.error.set(null);
     this.step.set('elegir');
   }
 }
 
-function rowStatus(row: DraftRow, invalid: boolean): RowStatus {
+function rowStatus(row: DraftRow, invalid: boolean, lookalike: boolean): RowStatus {
   if (row.duplicate) return 'duplicate';
   if (!row.included) return 'excluded';
   if (invalid) return 'invalid';
+  if (lookalike) return 'lookalike';
   return isEdited(row) ? 'edited' : 'new';
 }

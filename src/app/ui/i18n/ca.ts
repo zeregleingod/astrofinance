@@ -724,6 +724,13 @@ export const CA: Texts = {
     statusEdited: 'Editat',
     statusDuplicate: 'Ja desat',
     statusExcluded: 'Descartat',
+    statusLookalike: 'Repetit?',
+    /** Se parecen a otros añadidos a mano (ADR-0046). */
+    lookalike: 'S’assembla a un que vas afegir a mà: {description}, {date}',
+    lookalikes: {
+      one: '1 moviment s’assembla a un que vas afegir a mà. Si és el mateix, desmarca «Desa» a la seva fila per no tenir-lo dues vegades.',
+      many: '{count} moviments s’assemblen a altres que vas afegir a mà. Si són els mateixos, desmarca «Desa» a les seves files per no tenir-los dues vegades.',
+    },
     statusInvalid: 'Revisa',
     fixBeforeSaving: 'Corregeix els moviments marcats amb «Revisa» per poder desar.',
     fieldHelp:

@@ -276,6 +276,9 @@
           <dd>{{ summary().invalid }}</dd>
         </div>
       </dl>
+      @if (lookalikeNotice(); as notice) {
+        <p class="hint warning" role="status">{{ notice }}</p>
+      }
     </section>
 
     <div class="filters" role="group" [attr.aria-label]="texts.ledger.filters">
@@ -333,6 +336,7 @@
                   [checked]="item.row.included"
                   [disabled]="item.row.duplicate"
                   [attr.aria-label]="texts.imports.include + ': ' + item.row.description"
+                  [attr.aria-describedby]="item.lookalike ? 'lookalike-' + item.position : null"
                   (change)="edit(item.position, { included: include.checked })"
                 />
               </td>
@@ -410,6 +414,12 @@
               </td>
               <td class="warnings-cell" [attr.data-label]="texts.ledger.warnings">
                 <div class="warnings">
+                  @if (item.lookalike; as lookalike) {
+                    <span class="similar" [id]="'lookalike-' + item.position">
+                      <mat-icon fontIcon="content_copy" aria-hidden="true" />
+                      {{ lookalike }}
+                    </span>
+                  }
                   @for (issue of item.issues; track issue) {
                     <span class="issue">{{ issue }}</span>
                   }

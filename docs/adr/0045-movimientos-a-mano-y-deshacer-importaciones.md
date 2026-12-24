@@ -35,5 +35,5 @@ distinguía el origen (`transactions.origin`) y preveía los lotes revertidos
 ## Consecuencias
 
 - Un movimiento apuntado a mano no tiene huella: si después llega en un extracto, se guarda otra
-  vez y hay que borrar uno de los dos. Detectar esos parecidos queda pendiente.
+  vez y hay que borrar uno de los dos. Al importar se avisa de los que se parecen (ADR-0046).
 - Borrar y deshacer no se pueden revertir; la copia de seguridad es la única vuelta atrás.

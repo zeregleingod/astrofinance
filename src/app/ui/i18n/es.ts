@@ -751,6 +751,13 @@ export const ES = {
     statusEdited: 'Editado',
     statusDuplicate: 'Ya guardado',
     statusExcluded: 'Descartado',
+    statusLookalike: '¿Repetido?',
+    /** Se parecen a otros añadidos a mano (ADR-0046). */
+    lookalike: 'Se parece a uno que añadiste a mano: {description}, {date}',
+    lookalikes: {
+      one: '1 movimiento se parece a uno que añadiste a mano. Si es el mismo, desmarca «Guardar» en su fila para no tenerlo dos veces.',
+      many: '{count} movimientos se parecen a otros que añadiste a mano. Si son los mismos, desmarca «Guardar» en sus filas para no tenerlos dos veces.',
+    },
     statusInvalid: 'Revisar',
     fixBeforeSaving: 'Corrige los movimientos marcados con «Revisar» para poder guardar.',
     fieldHelp:

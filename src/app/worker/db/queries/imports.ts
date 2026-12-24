@@ -9,6 +9,7 @@ import type {
 } from '@domain/imports/import-batch';
 import { AccountError } from '@domain/accounts/account';
 import type { ImportRecord, ImportUndoPreview } from '@domain/imports/import-record';
+import type { ManualMovement } from '@domain/imports/lookalike';
 import type { SqlDb } from '../sql-db';
 import { LOCALIZED_CATEGORIES, type CategoryLanguage } from './category-names';
 
@@ -51,6 +52,23 @@ export function existingDedupeHashes(db: SqlDb, hashes: readonly string[]): stri
     );
   }
   return found;
+}
+
+/** Los movimientos añadidos a mano en una cuenta, para avisar de los parecidos (ADR-0046). */
+export function manualMovements(db: SqlDb, accountId: number): ManualMovement[] {
+  return db
+    .rows(
+      `SELECT id, op_date, amount_cents, description FROM transactions
+       WHERE account_id = ? AND origin = 'manual'
+       ORDER BY op_date, id`,
+      [accountId],
+    )
+    .map((row) => ({
+      id: Number(row['id']),
+      date: String(row['op_date']),
+      amountCents: Number(row['amount_cents']),
+      description: String(row['description']),
+    }));
 }
 
 /**

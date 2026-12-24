@@ -266,6 +266,23 @@ input[type='checkbox'] {
   }
 }
 
+.similar {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 4px;
+  font: var(--mat-sys-body-small);
+  overflow-wrap: anywhere;
+
+  mat-icon {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    font-size: 16px;
+    color: var(--mat-sys-tertiary);
+  }
+}
+
 .badge {
   display: inline-block;
   padding: 2px 10px;
@@ -282,6 +299,11 @@ input[type='checkbox'] {
   &.edited {
     background: var(--mat-sys-secondary-container);
     color: var(--mat-sys-on-secondary-container);
+  }
+
+  &.lookalike {
+    background: var(--mat-sys-tertiary-container);
+    color: var(--mat-sys-on-tertiary-container);
   }
 
   &.invalid {

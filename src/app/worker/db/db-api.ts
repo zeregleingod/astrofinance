@@ -31,6 +31,7 @@ import type {
   SuggestionRequest,
 } from '@domain/suggestions/category-suggestion';
 import type { ImportRecord, ImportUndoPreview } from '@domain/imports/import-record';
+import type { ManualMovement } from '@domain/imports/lookalike';
 import type { NewTransaction } from '@domain/transactions/new-transaction';
 import type { TransactionEdit } from '@domain/transactions/transaction-edit';
 import type { ExpenseRefundOptions, ExpenseRefunds } from '@domain/transactions/refund';
@@ -167,6 +168,8 @@ export interface DbApi {
   rewriteDescriptions: { params: { texts: readonly string[] }; result: readonly string[] };
   /** De las huellas indicadas, las de movimientos que ya están guardados. */
   existingHashes: { params: { hashes: readonly string[] }; result: readonly string[] };
+  /** Los movimientos añadidos a mano en una cuenta, para compararlos con los que se importan. */
+  manualMovements: { params: { accountId: number }; result: readonly ManualMovement[] };
   /**
    * La categoría que se propone para cada movimiento de un extracto, en el mismo orden: por las
    * reglas o por los movimientos parecidos ya clasificados (ADR-0018); `null` si ninguna.
